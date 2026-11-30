@@ -11,6 +11,7 @@ import {
 	updateDoc,
 	where,
 } from 'firebase/firestore'
+import { normalizeCategory } from '../utils/eventCategories'
 import { db } from '../firebase/firestore'
 
 // Transforma el documento de Firebase en un objeto JavaScript estable para React.
@@ -20,6 +21,7 @@ function mapEventDocument(eventDocument) {
 	return {
 		id: eventDocument.id,
 		title: data.title,
+		category: normalizeCategory(data.category),
 		description: data.description,
 		location: data.location,
 		mapsUrl: data.mapsUrl,
@@ -91,6 +93,7 @@ async function updateEvent(id, eventData) {
 	const eventRef = doc(db, 'events', id)
 	const payload = {
 		title: eventData.title.trim(),
+		category: normalizeCategory(eventData.category),
 		description: eventData.description.trim(),
 		location: eventData.location.trim(),
 		mapsUrl: eventData.mapsUrl?.trim() ?? '',
@@ -152,6 +155,7 @@ async function createEvent(eventData) {
 	const eventsRef = collection(db, 'events')
 	const payload = {
 		title: eventData.title.trim(),
+		category: normalizeCategory(eventData.category),
 		description: eventData.description.trim(),
 		location: eventData.location.trim(),
 		mapsUrl: eventData.mapsUrl?.trim() ?? '',

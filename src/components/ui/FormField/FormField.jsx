@@ -16,6 +16,7 @@ function FormField({
   rows = 4,
   inputRef,
   describedBy,
+  options = [],
 }) {
   const generatedId = useId()
   const fieldId = id || (name ? `field-${name}` : `field-${generatedId}`)
@@ -31,7 +32,13 @@ function FormField({
         {label}
       </label>
 
-      {isTextarea ? (
+      {type === 'select' ? (
+        <select id={fieldId} name={name} value={value} onChange={onChange}
+          required={required} disabled={disabled} className={controlClassName}
+          aria-invalid={Boolean(error)} aria-describedby={combinedDescribedBy}>
+          {options.map(({ id, label: optionLabel }) => <option key={id} value={id}>{optionLabel}</option>)}
+        </select>
+      ) : isTextarea ? (
         <textarea
           ref={inputRef}
           id={fieldId}

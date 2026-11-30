@@ -10,6 +10,7 @@ import styles from '../CreateEvent/CreateEvent.module.css'
 function createFormData(event) {
   return {
     title: event.title ?? '',
+    category: event.category ?? 'otros',
     description: event.description ?? '',
     location: event.location ?? '',
     mapsUrl: event.mapsUrl ?? '',

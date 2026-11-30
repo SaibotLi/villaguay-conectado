@@ -52,3 +52,10 @@ Visitante -> Registro/Inicio de sesion -> Usuario -> Propone evento -> Admin rev
 
 Este modelo se limita al MVP definido en el proyecto.
 No incluye modulos de noticias, marketplace, sistema de puntos, comercios ni otras funcionalidades fuera de alcance.
+
+### Clasificación de eventos
+Event incorpora category (identificador del catálogo EVENT_CATEGORIES).
+Los documentos históricos sin categoría se interpretan como otros. El formulario
+requiere una categoría y la búsqueda combina texto, categoría y período en lista;
+en calendario se combina texto y categoría con la fecha seleccionada.
+Las reglas de Firestore desplegadas deben admitir y validar este nuevo campo.

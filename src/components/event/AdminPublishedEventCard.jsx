@@ -5,6 +5,7 @@ import Badge from '../ui/Badge/Badge'
 import Button from '../ui/Button/Button'
 import Icon from '../ui/Icon/Icon'
 import { formatDisplayDate } from '../../utils/dateUtils'
+import CategoryBadge from './CategoryBadge'
 import styles from './AdminCard.module.css'
 
 function AdminPublishedEventCard({ event, onDelete }) {
@@ -15,6 +16,7 @@ function AdminPublishedEventCard({ event, onDelete }) {
       </div>
 
       <div className={styles.headerRow}>
+        <CategoryBadge category={event.category} />
         <h3 className={styles.title}>{event.title}</h3>
         <Badge variant="approved">Publicado</Badge>
       </div>

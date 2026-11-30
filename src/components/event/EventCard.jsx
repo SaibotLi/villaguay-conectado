@@ -4,6 +4,7 @@ import EventImage from '../EventImage/EventImage'
 import Button from '../ui/Button/Button'
 import Icon from '../ui/Icon/Icon'
 import { formatDisplayDate, isEventPast } from '../../utils/dateUtils'
+import CategoryBadge from './CategoryBadge'
 import styles from './EventCard.module.css'
 
 function EventCard({ event }) {
@@ -17,6 +18,7 @@ function EventCard({ event }) {
         {isPast ? (
           <span className={styles.pastBadge}>Evento finalizado</span>
         ) : null}
+        <CategoryBadge category={event.category} />
         <h3 className={styles.title}>{event.title}</h3>
         <p className={styles.description}>{event.description}</p>
         <p className={styles.meta}>

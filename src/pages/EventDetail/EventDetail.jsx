@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button/Button'
 import Icon from '../../components/ui/Icon/Icon'
 import { buildGoogleCalendarUrl } from '../../utils/googleCalendar'
 import { formatDisplayDate, isEventPast } from '../../utils/dateUtils'
+import CategoryBadge from '../../components/event/CategoryBadge'
 import styles from './EventDetail.module.css'
 
 function EventDetail() {
@@ -167,6 +168,7 @@ function EventDetail() {
                 Evento finalizado
               </span>
             ) : null}
+            <CategoryBadge category={event.category} />
             <h1 className={styles.title}>{event.title}</h1>
           </div>
 

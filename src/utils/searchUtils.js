@@ -1,3 +1,5 @@
+import { matchesCategory } from './eventCategories.js'
+
 /**
  * Normaliza una cadena de texto para búsquedas insensibles a mayúsculas, minúsculas y tildes/diacríticos.
  *
@@ -48,12 +50,12 @@ export function matchesSearchQuery(event, query) {
  * @param {{ startOfWeek: string, endOfWeek: string }} [params.weekRange] - Rango ISO lunes-domingo de la semana actual.
  * @returns {Array<Object>} Lista filtrada resultante.
  */
-export function filterEvents(events, { query = '', activeFilter = 'upcoming', todayIso = '', weekRange = null }) {
+export function filterEvents(events, { category = '', query = '', activeFilter = 'upcoming', todayIso = '', weekRange = null }) {
   if (!Array.isArray(events)) return []
 
   return events.filter((event) => {
     // 1. Filtrado textual instantáneo
-    if (!matchesSearchQuery(event, query)) {
+    if (!matchesCategory(event, category) || !matchesSearchQuery(event, query)) {
       return false
     }
 

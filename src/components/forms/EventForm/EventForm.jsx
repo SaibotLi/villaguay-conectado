@@ -1,3 +1,4 @@
+import { EVENT_CATEGORIES } from '../../../utils/eventCategories'
 import FormField from '../../ui/FormField/FormField'
 import Button from '../../ui/Button/Button'
 import Alert from '../../ui/Alert/Alert'
@@ -48,6 +49,16 @@ function EventForm({
             disabled={isFormDisabled || isSubmitting}
           />
 
+          <FormField
+            label="Categoría"
+            name="category"
+            type="select"
+            options={[{ id: '', label: 'Seleccioná una categoría' }, ...EVENT_CATEGORIES]}
+            value={formData.category}
+            onChange={onChange}
+            required
+            disabled={isFormDisabled || isSubmitting}
+          />
           <FormField
             label="Descripción"
             name="description"

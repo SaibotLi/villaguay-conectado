@@ -15,6 +15,7 @@ function CreateEvent() {
   useDocumentTitle('Proponer evento')
   const [formData, setFormData] = useState({
     title: '',
+    category: '',
     description: '',
     location: '',
     mapsUrl: '',
@@ -67,6 +68,7 @@ function CreateEvent() {
       setSuccessMessage('Evento propuesto con éxito. Será revisado por un administrador.')
       setFormData({
         title: '',
+    category: '',
         description: '',
         location: '',
         mapsUrl: '',

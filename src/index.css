@@ -1,9 +1,9 @@
-/* Tokens del Design System (docs/DESIGN_SYSTEM.md) - fuente unica de verdad visual. */
+/* Tokens del Design System (docs/DESIGN_SYSTEM.md) — fuente unica de verdad visual. */
 :root {
   --color-primary: #0f5c5c;
   --color-primary-hover: #0c4a4a;
-  --color-accent: #e8862e;
-  --color-accent-hover: #cf6f1c;
+  --color-accent: #a94b16;
+  --color-accent-hover: #893a10;
 
   --color-bg: #f7f8f7;
   --color-surface: #ffffff;

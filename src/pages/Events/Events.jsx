@@ -16,6 +16,7 @@ import {
   sortEventsByFilter,
 } from '../../utils/dateUtils'
 import { filterEvents, matchesSearchQuery } from '../../utils/searchUtils'
+import { EVENT_CATEGORIES, matchesCategory } from '../../utils/eventCategories'
 import styles from './Events.module.css'
 
 const FILTER_PARAM_TO_ID = {
@@ -50,6 +51,9 @@ function Events() {
   // Derivación directa y segura desde parámetros de URL (U1: persistencia en historial y recarga)
   const viewMode = VIEW_PARAM_TO_ID[searchParams.get('vista')] || 'list'
   const activeFilter = FILTER_PARAM_TO_ID[searchParams.get('filtro')] || 'upcoming'
+
+  const categoryParam = searchParams.get('categoria')
+  const category = EVENT_CATEGORIES.some(({ id }) => id === categoryParam) ? categoryParam : ''
 
   const paramDate = searchParams.get('fecha')
   const selectedCalendarDate =
@@ -95,6 +99,11 @@ function Events() {
             else next.delete('filtro')
           }
 
+          if ('categoria' in updates) {
+            if (updates.categoria) next.set('categoria', updates.categoria)
+            else next.delete('categoria')
+          }
+
           if ('vista' in updates) {
             const vVal = updates.vista
             if (vVal === 'calendar') next.set('vista', 'calendario')
@@ -118,6 +127,7 @@ function Events() {
   // Eventos para la vista de Lista (combinan búsqueda + filtro temporal)
   const filteredAndSortedListEvents = useMemo(() => {
     const filtered = filterEvents(events, {
+      category,
       query: searchQuery,
       activeFilter,
       todayIso,
@@ -125,13 +135,12 @@ function Events() {
     })
 
     return sortEventsByFilter(filtered, activeFilter, todayIso)
-  }, [events, searchQuery, activeFilter, todayIso, weekRange])
+  }, [events, category, searchQuery, activeFilter, todayIso, weekRange])
 
   // Eventos para la vista de Calendario (filtrados por búsqueda textual, la dimensión temporal la gestiona el mes)
   const calendarEvents = useMemo(() => {
-    if (!searchQuery.trim()) return events
-    return events.filter((event) => matchesSearchQuery(event, searchQuery))
-  }, [events, searchQuery])
+    return events.filter((event) => matchesCategory(event, category) && matchesSearchQuery(event, searchQuery))
+  }, [events, category, searchQuery])
 
   // Sincroniza la búsqueda textual con la URL con debouncing para no saturar el historial
   useEffect(() => {
@@ -187,6 +196,7 @@ function Events() {
     }
     const label = filterLabels[newFilter] || newFilter
     const filtered = filterEvents(events, {
+      category,
       query: searchQuery,
       activeFilter: newFilter,
       todayIso,
@@ -234,7 +244,7 @@ function Events() {
 
   function handleResetFilters() {
     setSearchQuery('')
-    updateUrlParams({ q: '', filtro: 'upcoming' }, true)
+    updateUrlParams({ q: '', categoria: '', filtro: 'upcoming' }, true)
     setLiveAnnouncement('Filtros restablecidos a próximos eventos.')
   }
 
@@ -318,6 +328,17 @@ function Events() {
               <span>Calendario</span>
             </button>
           </div>
+        </div>
+
+        <div className={styles.categoryControl}>
+          <label htmlFor="category-filter">Categoría</label>
+          <select id="category-filter" value={category} onChange={(e) => {
+            updateUrlParams({ categoria: e.target.value })
+            setLiveAnnouncement('Filtro de categoría actualizado.')
+          }}>
+            <option value="">Todas las categorías</option>
+            {EVENT_CATEGORIES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </select>
         </div>
 
         {/* Filtros Temporales: Activos únicamente en vista Lista */}
@@ -412,6 +433,11 @@ function Events() {
                       title="Todavía no hay eventos disponibles"
                       description="Volvé a consultar pronto para enterarte de las actividades de Villaguay."
                     />
+                  ) : category ? (
+                    <EmptyState title="No hay eventos que coincidan" description="Probá otra categoría, período o búsqueda.">
+                      <Button variant="secondary" onClick={handleResetFilters}>Restablecer filtros</Button>
+                      <Button variant="ghost" onClick={() => handleFilterChange('all')}>Ver todos los períodos</Button>
+                    </EmptyState>
                   ) : hasSearchQuery ? (
                     <EmptyState
                       title={`No encontramos eventos para “${searchQuery.trim()}”`}

@@ -35,14 +35,14 @@
 
 .accent {
   background: var(--color-accent);
-  color: var(--color-text);
+  color: #ffffff;
 }
 
 .accent:hover:not(:disabled),
 .accent:focus-visible,
 .accent:active {
   background: var(--color-accent-hover);
-  color: var(--color-text);
+  color: #ffffff;
 }
 
 .secondary {

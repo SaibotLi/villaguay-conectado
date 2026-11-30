@@ -4,6 +4,7 @@ import Badge from '../ui/Badge/Badge'
 import Button from '../ui/Button/Button'
 import Icon from '../ui/Icon/Icon'
 import { formatDisplayDate } from '../../utils/dateUtils'
+import CategoryBadge from './CategoryBadge'
 import styles from './AdminCard.module.css'
 
 function AdminEventCard({ event, onApprove, onReject }) {
@@ -14,6 +15,7 @@ function AdminEventCard({ event, onApprove, onReject }) {
       </div>
 
       <div className={styles.headerRow}>
+        <CategoryBadge category={event.category} />
         <h3 className={styles.title}>{event.title}</h3>
         <Badge variant="pending">Pendiente</Badge>
       </div>
