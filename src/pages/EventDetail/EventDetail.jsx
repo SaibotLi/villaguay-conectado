@@ -11,12 +11,14 @@ import Icon from '../../components/ui/Icon/Icon'
 import { buildGoogleCalendarUrl } from '../../utils/googleCalendar'
 import { formatDisplayDate, isEventPast } from '../../utils/dateUtils'
 import CategoryBadge from '../../components/event/CategoryBadge'
+import { isRecurring, recurrenceLabel, resolveOccurrence } from '../../utils/recurrence'
 import styles from './EventDetail.module.css'
 
 function EventDetail() {
   const { id } = useParams()
   const location = useLocation()
-  const { event, loading, error } = useEvent(id)
+  const { event: sourceEvent, loading, error } = useEvent(id)
+  const event = resolveOccurrence(sourceEvent, new URLSearchParams(location.search).get("fecha"))
   const [isModalOpen, setIsModalOpen] = useState(false)
   const modalCloseButtonRef = useRef(null)
   const modalDialogRef = useRef(null)
@@ -169,13 +171,14 @@ function EventDetail() {
               </span>
             ) : null}
             <CategoryBadge category={event.category} />
+            {isRecurring(event) && <span className={styles.recurrenceBadge}>{recurrenceLabel(event)} · Interés por toda la serie</span>}
             <h1 className={styles.title}>{event.title}</h1>
           </div>
 
           <div className={styles.metaGroup}>
             <p className={styles.meta}>
               <Icon icon={Calendar} size={16} />
-              <span>{formatDisplayDate(event.date)} · {event.time}</span>
+              <span>{formatDisplayDate(event.date)} · {event.time}{event.endTime ? " – " + event.endTime + (event.endTime < event.time ? " (día siguiente)" : "") : ""}</span>
             </p>
             <p className={styles.meta}>
               <Icon icon={MapPin} size={16} />
@@ -187,7 +190,7 @@ function EventDetail() {
 
           <div className={styles.actions}>
             <InterestButton eventId={event.id} />
-            <ShareButton title={event.title} eventId={event.id} />
+            <ShareButton title={event.title} eventId={event.id} occurrenceDate={event.occurrenceDate} />
             {calendarUrl ? (
               <Button
                 as="a"

@@ -219,3 +219,5 @@
 .metaGroup { background: var(--color-bg); padding: 14px; border-radius: var(--radius-sm); }
 .actions { gap: 12px; padding-top: 20px; }
 @media (max-width: 480px) { .actions > * { width: 100%; } .actions > * > button { width: 100%; } }
+
+.recurrenceBadge { align-self: flex-start; width: fit-content; color: var(--color-primary); background: var(--color-surface-alt); padding: 4px 10px; border-radius: var(--radius-full); font-size: 12px; font-weight: 600; }

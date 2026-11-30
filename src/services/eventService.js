@@ -11,6 +11,7 @@ import {
 	updateDoc,
 	where,
 } from 'firebase/firestore'
+import { schedulePayload } from '../utils/recurrence'
 import { normalizeCategory } from '../utils/eventCategories'
 import { db } from '../firebase/firestore'
 
@@ -27,6 +28,10 @@ function mapEventDocument(eventDocument) {
 		mapsUrl: data.mapsUrl,
 		date: data.date,
 		time: data.time,
+		endTime: data.endTime || '',
+		recurrence: data.recurrence || 'none',
+		recurrenceDays: data.recurrenceDays || [],
+		recurrenceUntil: data.recurrenceUntil || '',
 		imageUrl: data.imageUrl,
 		status: data.status,
 		createdBy: data.createdBy,
@@ -99,6 +104,7 @@ async function updateEvent(id, eventData) {
 		mapsUrl: eventData.mapsUrl?.trim() ?? '',
 		date: eventData.date,
 		time: eventData.time,
+		...schedulePayload(eventData),
 		imageUrl: eventData.imageUrl?.trim() ?? '',
 	}
 
@@ -161,6 +167,7 @@ async function createEvent(eventData) {
 		mapsUrl: eventData.mapsUrl?.trim() ?? '',
 		date: eventData.date,
 		time: eventData.time,
+		...schedulePayload(eventData),
 		imageUrl: eventData.imageUrl?.trim() ?? '',
 		status: 'pending',
 		createdBy: eventData.createdBy,

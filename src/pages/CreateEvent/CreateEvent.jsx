@@ -1,3 +1,4 @@
+import { validateSchedule } from '../../utils/recurrence'
 import styles from './CreateEvent.module.css'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -21,6 +22,10 @@ function CreateEvent() {
     mapsUrl: '',
     date: '',
     time: '',
+    endTime: '',
+    recurrence: 'none',
+    recurrenceDays: [],
+    recurrenceUntil: '',
   })
   const [selectedFile, setSelectedFile] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -44,6 +49,8 @@ function CreateEvent() {
       return
     }
 
+    const scheduleError = validateSchedule(formData)
+    if (scheduleError) { setError(scheduleError); return }
     try {
       setIsSubmitting(true)
       setError(null)
@@ -74,6 +81,10 @@ function CreateEvent() {
         mapsUrl: '',
         date: '',
         time: '',
+    endTime: '',
+    recurrence: 'none',
+    recurrenceDays: [],
+    recurrenceUntil: '',
       })
       setSelectedFile(null)
       setUploadStatusMessage('')

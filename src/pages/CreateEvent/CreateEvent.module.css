@@ -57,3 +57,9 @@
 .card { max-width: none; padding: clamp(16px, 4vw, 32px); }
 .dateTimeGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 480px) { .dateTimeGrid { grid-template-columns: minmax(0, 1fr); } }
+
+.scheduleHint { font-size: 13px; color: var(--color-text-secondary); }
+.weekdays { margin: 0; padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.weekdays legend { font-weight: 600; font-size: 14px; }
+.weekdays label { display: flex; align-items: center; gap: 6px; padding: 8px; background: var(--color-bg); border-radius: 8px; }
+.weekdays input { accent-color: var(--color-primary); }

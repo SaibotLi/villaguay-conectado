@@ -4,11 +4,11 @@ import Button from '../ui/Button/Button'
 import Icon from '../ui/Icon/Icon'
 import styles from './ShareButton.module.css'
 
-function ShareButton({ title, eventId }) {
+function ShareButton({ title, eventId, occurrenceDate }) {
   const [feedbackMessage, setFeedbackMessage] = useState('')
 
   async function handleShare() {
-    const eventUrl = `${window.location.origin}/eventos/${eventId}`
+    const eventUrl = `${window.location.origin}/eventos/${eventId}${occurrenceDate ? "?fecha=" + occurrenceDate : ""}`
 
     setFeedbackMessage('')
 

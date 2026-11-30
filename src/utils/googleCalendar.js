@@ -16,12 +16,12 @@ function pad2(num) {
  * @returns {string}
  */
 function formatDateTimeCompact(date) {
-  const year = date.getFullYear()
-  const month = pad2(date.getMonth() + 1)
-  const day = pad2(date.getDate())
-  const hours = pad2(date.getHours())
-  const minutes = pad2(date.getMinutes())
-  const seconds = pad2(date.getSeconds())
+  const year = date.getUTCFullYear()
+  const month = pad2(date.getUTCMonth() + 1)
+  const day = pad2(date.getUTCDate())
+  const hours = pad2(date.getUTCHours())
+  const minutes = pad2(date.getUTCMinutes())
+  const seconds = pad2(date.getUTCSeconds())
   return `${year}${month}${day}T${hours}${minutes}${seconds}`
 }
 
@@ -31,9 +31,9 @@ function formatDateTimeCompact(date) {
  * @returns {string}
  */
 function formatDateCompact(date) {
-  const year = date.getFullYear()
-  const month = pad2(date.getMonth() + 1)
-  const day = pad2(date.getDate())
+  const year = date.getUTCFullYear()
+  const month = pad2(date.getUTCMonth() + 1)
+  const day = pad2(date.getUTCDate())
   return `${year}${month}${day}`
 }
 
@@ -48,7 +48,7 @@ function formatDateCompact(date) {
  * @param {string} [timeStr] - Hora en formato HH:mm
  * @returns {string|null} Rango de fechas compacto (ej. "20260825T183000/20260825T193000") o null si no es válida.
  */
-export function formatCalendarDates(dateStr, timeStr) {
+export function formatCalendarDates(dateStr, timeStr, endTime) {
   if (!dateStr || typeof dateStr !== 'string') return null
 
   const dateParts = dateStr.trim().split('-')
@@ -68,16 +68,21 @@ export function formatCalendarDates(dateStr, timeStr) {
     const minutes = parseInt(timeParts[1], 10)
 
     if (!isNaN(hours) && !isNaN(minutes)) {
-      const startDate = new Date(year, month, day, hours, minutes, 0, 0)
+      const startDate = new Date(Date.UTC(year, month, day, hours, minutes, 0, 0))
       const endDate = new Date(startDate.getTime() + DEFAULT_DURATION_HOURS * 60 * 60 * 1000)
+      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime || '') && endTime !== timeStr) {
+        const [endHour, endMinute] = endTime.split(':').map(Number)
+        endDate.setUTCFullYear(year, month, day + (endTime < timeStr ? 1 : 0))
+        endDate.setUTCHours(endHour, endMinute, 0, 0)
+      }
 
       return `${formatDateTimeCompact(startDate)}/${formatDateTimeCompact(endDate)}`
     }
   }
 
   // Evento de todo el día (sin hora específica o inválida)
-  const startDate = new Date(year, month, day, 0, 0, 0, 0)
-  const endDate = new Date(year, month, day + 1, 0, 0, 0, 0)
+  const startDate = new Date(Date.UTC(year, month, day, 0, 0, 0, 0))
+  const endDate = new Date(Date.UTC(year, month, day + 1, 0, 0, 0, 0))
 
   return `${formatDateCompact(startDate)}/${formatDateCompact(endDate)}`
 }
@@ -91,7 +96,7 @@ export function formatCalendarDates(dateStr, timeStr) {
 export function buildGoogleCalendarUrl(event) {
   if (!event || !event.date) return null
 
-  const datesParam = formatCalendarDates(event.date, event.time)
+  const datesParam = formatCalendarDates(event.date, event.time, event.endTime)
   if (!datesParam) return null
 
   const params = new URLSearchParams()

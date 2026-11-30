@@ -1,3 +1,4 @@
+import { validateSchedule } from '../../utils/recurrence'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import EventForm from '../../components/forms/EventForm/EventForm'
@@ -16,6 +17,10 @@ function createFormData(event) {
     mapsUrl: event.mapsUrl ?? '',
     date: event.date ?? '',
     time: event.time ?? '',
+    endTime: event.endTime ?? '',
+    recurrence: event.recurrence ?? 'none',
+    recurrenceDays: event.recurrenceDays ?? [],
+    recurrenceUntil: event.recurrenceUntil ?? '',
   }
 }
 
@@ -44,6 +49,8 @@ function EditEventForm({ event, eventId }) {
   async function handleSubmit(submitEvent) {
     submitEvent.preventDefault()
 
+    const scheduleError = validateSchedule(formData)
+    if (scheduleError) { setSubmitError(scheduleError); return }
     try {
       setIsSubmitting(true)
       setSubmitError('')

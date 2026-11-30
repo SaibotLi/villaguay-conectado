@@ -111,6 +111,29 @@ function EventForm({
             />
           </div>
 
+          <FormField label="Hora de finalización (opcional)" name="endTime" type="time"
+            value={formData.endTime} onChange={onChange} disabled={isFormDisabled || isSubmitting} />
+          <p className={styles.scheduleHint}>Si termina antes de la hora de inicio, se considera que termina al día siguiente.</p>
+          <FormField label="Frecuencia" name="recurrence" type="select" value={formData.recurrence}
+            options={[{ id: 'none', label: 'Una sola vez' }, { id: 'weekly', label: 'Cada semana' }, { id: 'monthly', label: 'Cada mes (mismo día del mes)' }, { id: 'monthly-weekday', label: 'Cada mes (misma semana y día)' }]}
+            onChange={onChange} disabled={isFormDisabled || isSubmitting} />
+          {formData.recurrence === 'weekly' && (
+            <fieldset className={styles.weekdays} disabled={isFormDisabled || isSubmitting}>
+              <legend>Días de la semana</legend>
+              {['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((label, day) => (
+                <label key={day}><input type="checkbox" checked={formData.recurrenceDays.includes(day)}
+                  onChange={e => onChange({ target: { name: 'recurrenceDays', value: e.target.checked ? [...formData.recurrenceDays, day] : formData.recurrenceDays.filter(d => d !== day) } })} />{label}</label>
+              ))}
+            </fieldset>
+          )}
+          {formData.recurrence !== 'none' && (
+            <>
+              <FormField label="Repetir hasta (opcional)" name="recurrenceUntil" type="date"
+                value={formData.recurrenceUntil} onChange={onChange} disabled={isFormDisabled || isSubmitting} />
+              <p className={styles.scheduleHint}>Sin fecha límite, la actividad se repite indefinidamente. En la agenda se muestran las próximas fechas.</p>
+            </>
+          )}
+
           {/* Selector y vista previa de flyer opcional */}
           {onFileSelect ? (
             <MediaPicker

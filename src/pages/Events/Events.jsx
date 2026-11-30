@@ -13,10 +13,12 @@ import {
   formatDisplayDate,
   getArgentinaTodayIso,
   getArgentinaWeekRange,
+  getMonthCalendarGrid,
   sortEventsByFilter,
 } from '../../utils/dateUtils'
 import { filterEvents, matchesSearchQuery } from '../../utils/searchUtils'
 import { EVENT_CATEGORIES, matchesCategory } from '../../utils/eventCategories'
+import { addDays, expandEvents } from '../../utils/recurrence'
 import styles from './Events.module.css'
 
 const FILTER_PARAM_TO_ID = {
@@ -57,7 +59,7 @@ function Events() {
 
   const paramDate = searchParams.get('fecha')
   const selectedCalendarDate =
-    paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate) ? paramDate : todayIso
+    paramDate && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(paramDate) ? paramDate : todayIso
 
   const [calendarYear, calendarMonth] = useMemo(() => {
     const [yStr, mStr] = selectedCalendarDate.split('-')
@@ -124,9 +126,12 @@ function Events() {
     [setSearchParams, todayIso]
   )
 
+  // Recurrences are expanded only within a bounded display window.
+  const listEvents = useMemo(() => expandEvents(events, addDays(todayIso, -90), addDays(todayIso, 90)), [events, todayIso])
+
   // Eventos para la vista de Lista (combinan búsqueda + filtro temporal)
   const filteredAndSortedListEvents = useMemo(() => {
-    const filtered = filterEvents(events, {
+    const filtered = filterEvents(listEvents, {
       category,
       query: searchQuery,
       activeFilter,
@@ -135,12 +140,13 @@ function Events() {
     })
 
     return sortEventsByFilter(filtered, activeFilter, todayIso)
-  }, [events, category, searchQuery, activeFilter, todayIso, weekRange])
+  }, [listEvents, category, searchQuery, activeFilter, todayIso, weekRange])
 
   // Eventos para la vista de Calendario (filtrados por búsqueda textual, la dimensión temporal la gestiona el mes)
   const calendarEvents = useMemo(() => {
-    return events.filter((event) => matchesCategory(event, category) && matchesSearchQuery(event, searchQuery))
-  }, [events, category, searchQuery])
+    const grid = getMonthCalendarGrid(calendarYear, calendarMonth)
+    return expandEvents(events, grid[0].dateIso, grid.at(-1).dateIso).filter((event) => event.date >= grid[0].dateIso && event.date <= grid.at(-1).dateIso && matchesCategory(event, category) && matchesSearchQuery(event, searchQuery))
+  }, [events, category, searchQuery, calendarYear, calendarMonth])
 
   // Sincroniza la búsqueda textual con la URL con debouncing para no saturar el historial
   useEffect(() => {
@@ -195,7 +201,7 @@ function Events() {
       all: 'todos los eventos',
     }
     const label = filterLabels[newFilter] || newFilter
-    const filtered = filterEvents(events, {
+    const filtered = filterEvents(listEvents, {
       category,
       query: searchQuery,
       activeFilter: newFilter,
@@ -402,6 +408,8 @@ function Events() {
         ) : null}
       </div>
 
+      {viewMode === "list" && <p className={styles.message}>Las actividades recurrentes se muestran hasta 90 días hacia adelante y atrás. Consultá otros meses en el calendario.</p>}
+
       {loading && <p className={styles.message}>Cargando eventos...</p>}
 
       {!loading && error && (
@@ -497,7 +505,7 @@ function Events() {
               ) : (
                 <ul className={styles.list}>
                   {filteredAndSortedListEvents.map((event) => (
-                    <li key={event.id} className={styles.item}>
+                    <li key={event.occurrenceDate ? event.id + event.occurrenceDate : event.id} className={styles.item}>
                       <EventCard event={event} />
                     </li>
                   ))}

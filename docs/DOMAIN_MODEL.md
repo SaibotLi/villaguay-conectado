@@ -59,3 +59,14 @@ Los documentos históricos sin categoría se interpretan como otros. El formular
 requiere una categoría y la búsqueda combina texto, categoría y período en lista;
 en calendario se combina texto y categoría con la fecha seleccionada.
 Las reglas de Firestore desplegadas deben admitir y validar este nuevo campo.
+
+### Recurrencia
+Event conserva date como inicio de serie, time como hora de inicio y agrega endTime
+(opcional; si es menor a time, termina al día siguiente), recurrence (none, weekly,
+monthly, monthly-weekday), recurrenceDays (0 domingo a 6 sábado) y recurrenceUntil
+(fecha inclusive opcional). Las ocurrencias se calculan en memoria, no duplican
+documentos. La lista muestra recurrencias dentro de 90 días a cada lado de hoy;
+el calendario calcula las fechas del mes visible. Intereses se guardan por serie.
+Los enlaces de detalle y compartir incluyen fecha de ocurrencia. Google Calendar
+agenda una ocurrencia. Edición y eliminación administrativa afectan la serie completa.
+Las reglas desplegadas deben admitir y validar los nuevos campos.

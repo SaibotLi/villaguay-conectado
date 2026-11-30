@@ -5,6 +5,7 @@ import Button from '../ui/Button/Button'
 import Icon from '../ui/Icon/Icon'
 import { formatDisplayDate } from '../../utils/dateUtils'
 import CategoryBadge from './CategoryBadge'
+import { isRecurring, recurrenceLabel } from '../../utils/recurrence'
 import styles from './AdminCard.module.css'
 
 function AdminEventCard({ event, onApprove, onReject }) {
@@ -16,6 +17,7 @@ function AdminEventCard({ event, onApprove, onReject }) {
 
       <div className={styles.headerRow}>
         <CategoryBadge category={event.category} />
+        {isRecurring(event) && <span className={styles.recurrenceBadge}>{recurrenceLabel(event)}</span>}
         <h3 className={styles.title}>{event.title}</h3>
         <Badge variant="pending">Pendiente</Badge>
       </div>
@@ -23,7 +25,7 @@ function AdminEventCard({ event, onApprove, onReject }) {
       <div className={styles.metaGroup}>
         <p className={styles.meta}>
           <Icon icon={Calendar} size={15} />
-          <span>{formatDisplayDate(event.date)} · {event.time}</span>
+          <span>{formatDisplayDate(event.date)} · {event.time}{event.endTime ? " – " + event.endTime : ""}</span>
         </p>
         <p className={styles.meta}>
           <Icon icon={MapPin} size={15} />
