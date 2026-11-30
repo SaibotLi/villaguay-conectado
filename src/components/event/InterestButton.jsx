@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Heart } from 'lucide-react'
 import useAuth from '../../hooks/useAuth'
 import { useInterest } from '../../hooks/useInterest'
@@ -6,10 +6,11 @@ import Button from '../ui/Button/Button'
 import Icon from '../ui/Icon/Icon'
 import styles from './InterestButton.module.css'
 
-function InterestButton({ eventId }) {
+function InterestButton({ eventId, isPast = false }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
-  const { interested, count, loading, toggle } = useInterest(eventId, user?.uid)
+  const { interested, count, loading, toggle, error } = useInterest(eventId, user?.uid)
 
   const interestedLabel = count === 1
     ? '1 persona interesada'
@@ -19,7 +20,7 @@ function InterestButton({ eventId }) {
     if (!user) {
       navigate('/login', {
         state: {
-          redirectTo: `/eventos/${eventId}`,
+          redirectTo: location.pathname + location.search,
           notice: 'Iniciá sesión para guardar tus eventos de interés.',
         },
       })
@@ -33,9 +34,9 @@ function InterestButton({ eventId }) {
     <div className={styles.container}>
       <Button
         type="button"
-        variant="accent"
+        variant={interested ? "primary" : "secondary"}
         onClick={handleClick}
-        disabled={loading}
+        disabled={loading || (isPast && !interested)}
         aria-pressed={interested}
       >
         <Icon
@@ -43,9 +44,10 @@ function InterestButton({ eventId }) {
           size={16}
           fill={interested ? 'currentColor' : 'none'}
         />
-        {interested ? 'Ya te interesa' : 'Me interesa'}
+        {interested ? 'Quitar interés' : isPast ? 'Evento finalizado' : 'Me interesa'}
       </Button>
-      <p className={styles.count}>{interestedLabel}</p>
+      <p className={styles.count}>{loading ? "Consultando intereses…" : interestedLabel}</p>
+      {error && <p className={styles.error} role="alert">{error}</p>}
     </div>
   )
 }

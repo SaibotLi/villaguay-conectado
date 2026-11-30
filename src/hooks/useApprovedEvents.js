@@ -56,6 +56,7 @@ function useApprovedEvents() {
 		loading,
 		error,
 		deleteApprovedEvent,
+		addApprovedEvent: event => setEvents(previous => [event, ...previous.filter(item => item.id !== event.id)]),
 	}
 }
 

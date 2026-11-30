@@ -189,9 +189,9 @@ function EventDetail() {
           <p className={styles.description}>{event.description}</p>
 
           <div className={styles.actions}>
-            <InterestButton eventId={event.id} />
+            <InterestButton eventId={event.id} isPast={isPast && !isRecurring(event)} />
             <ShareButton title={event.title} eventId={event.id} occurrenceDate={event.occurrenceDate} />
-            {calendarUrl ? (
+            {calendarUrl && !isPast ? (
               <Button
                 as="a"
                 href={calendarUrl}

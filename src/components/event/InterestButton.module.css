@@ -9,3 +9,4 @@
   font-size: 13px;
   color: var(--color-text-secondary);
 }
+.error { color: var(--color-error); font-size: 13px; }

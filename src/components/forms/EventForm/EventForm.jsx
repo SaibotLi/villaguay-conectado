@@ -18,6 +18,7 @@ function EventForm({
   helperAction,
   errorMessage,
   successMessage,
+  successAction,
   currentImageUrl = '',
   selectedFile = null,
   onFileSelect,
@@ -153,6 +154,7 @@ function EventForm({
 
         {errorMessage ? <Alert variant="error">{errorMessage}</Alert> : null}
         {successMessage ? <Alert variant="success">{successMessage}</Alert> : null}
+        {successAction}
       </div>
     </section>
   )

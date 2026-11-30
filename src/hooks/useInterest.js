@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
 	getInterestCount,
 	isInterested,
@@ -9,6 +9,8 @@ function useInterest(eventId, userId) {
 	const [interested, setInterested] = useState(false)
 	const [count, setCount] = useState(0)
 	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState('')
+	const lock = useRef(false)
 
 	useEffect(() => {
 		if (!eventId) {
@@ -20,6 +22,7 @@ function useInterest(eventId, userId) {
 		async function loadInterest() {
 			// Mantiene sincronizado el estado local de interes para el evento actual.
 			setLoading(true)
+			setError('')
 
 			try {
 				const interestCount = await getInterestCount(eventId)
@@ -33,6 +36,8 @@ function useInterest(eventId, userId) {
 
 				setCount(interestCount)
 				setInterested(interestedValue)
+			} catch {
+				if (isMounted) setError('No pudimos consultar los intereses. Recargá para volver a intentar.')
 			} finally {
 				if (isMounted) {
 					setLoading(false)
@@ -49,11 +54,13 @@ function useInterest(eventId, userId) {
 
 	// Alterna el interes y actualiza el estado sin recargar la pagina.
 	async function toggle() {
-		if (!eventId || !userId) {
+		if (!eventId || !userId || lock.current || loading) {
 			return false
 		}
 
+		lock.current = true
 		setLoading(true)
+		setError('')
 		try {
 			const nextInterested = await toggleInterest(eventId, userId)
 			setInterested(nextInterested)
@@ -65,7 +72,11 @@ function useInterest(eventId, userId) {
 				return Math.max(0, previousCount - 1)
 			})
 			return nextInterested
+		} catch {
+			setError('No pudimos guardar el interés. Intentá nuevamente.')
+			return false
 		} finally {
+			lock.current = false
 			setLoading(false)
 		}
 	}
@@ -74,7 +85,7 @@ function useInterest(eventId, userId) {
 		return { interested: false, count: 0, loading: false, toggle }
 	}
 
-	return { interested, count, loading, toggle }
+	return { interested, count, loading, toggle, error }
 }
 
 export { useInterest }

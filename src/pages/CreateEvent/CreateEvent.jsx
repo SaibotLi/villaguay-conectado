@@ -1,7 +1,7 @@
 import { validateSchedule } from '../../utils/recurrence'
 import styles from './CreateEvent.module.css'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import useAuth from '../../hooks/useAuth'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import Button from '../../components/ui/Button/Button'
@@ -10,7 +10,6 @@ import { createEvent } from '../../services/eventService'
 import { uploadEventImage } from '../../services/mediaService'
 
 function CreateEvent() {
-  const navigate = useNavigate()
   const { user, loading } = useAuth()
 
   useDocumentTitle('Proponer evento')
@@ -43,6 +42,7 @@ function CreateEvent() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (isSubmitting || successMessage) return
 
     if (!user) {
       setError('Debés iniciar sesión para proponer un evento.')
@@ -89,9 +89,7 @@ function CreateEvent() {
       setSelectedFile(null)
       setUploadStatusMessage('')
 
-      setTimeout(() => {
-        navigate('/eventos')
-      }, 1200)
+
     } catch (submitError) {
       setError(submitError.message || 'No se pudo enviar la propuesta. Intentá nuevamente.')
     } finally {
@@ -121,7 +119,7 @@ function CreateEvent() {
       submittingLabel={selectedFile ? 'Subiendo y enviando...' : 'Enviando...'}
       submitVariant="accent"
       isSubmitting={isSubmitting}
-      isFormDisabled={!user}
+      isFormDisabled={!user || Boolean(successMessage)}
       helperMessage={!user ? 'Debés iniciar sesión para enviar una propuesta.' : ''}
       helperAction={
         !user ? (
@@ -139,6 +137,7 @@ function CreateEvent() {
       }
       errorMessage={error}
       successMessage={successMessage}
+      successAction={successMessage ? <Button as={Link} to="/eventos" variant="primary">Volver a la agenda</Button> : null}
       selectedFile={selectedFile}
       onFileSelect={setSelectedFile}
       uploadStatusMessage={uploadStatusMessage}

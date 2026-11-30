@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Calendar, MapPin } from 'lucide-react'
 import EventImage from '../EventImage/EventImage'
 import Badge from '../ui/Badge/Badge'
@@ -8,7 +9,7 @@ import CategoryBadge from './CategoryBadge'
 import { isRecurring, recurrenceLabel } from '../../utils/recurrence'
 import styles from './AdminCard.module.css'
 
-function AdminEventCard({ event, onApprove, onReject }) {
+function AdminEventCard({ event, onApprove, onReject, disabled, busy }) {
   return (
     <article className={styles.card}>
       <div className={styles.imageWrapper}>
@@ -33,13 +34,16 @@ function AdminEventCard({ event, onApprove, onReject }) {
         </p>
       </div>
 
+      <p className={styles.description}>{event.description}</p>
+      {busy && <p role="status">Procesando…</p>}
       <div className={styles.actions}>
-        <Button type="button" variant="accent" onClick={() => onApprove(event.id)}>
+        <Button type="button" variant="primary" disabled={disabled} onClick={() => onApprove(event.id)}>
           Aprobar
         </Button>
-        <Button type="button" variant="danger" onClick={() => onReject(event.id)}>
+        <Button type="button" variant="danger" disabled={disabled} onClick={() => onReject(event.id)}>
           Rechazar
         </Button>
+        {!disabled && <Button as={Link} to={`/admin/eventos/${event.id}/editar`} variant="secondary">Editar propuesta</Button>}
       </div>
     </article>
   )

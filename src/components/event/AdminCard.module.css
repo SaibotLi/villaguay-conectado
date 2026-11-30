@@ -57,3 +57,10 @@
 }
 
 .recurrenceBadge { font-size: 12px; font-weight: 600; color: var(--color-primary); background: var(--color-surface-alt); padding: 4px 10px; border-radius: var(--radius-full); width: fit-content; }
+
+.headerRow { justify-content: flex-start; }
+.title { flex-basis: 100%; overflow-wrap: anywhere; font-size: 20px; }
+.meta { align-items: flex-start; overflow-wrap: anywhere; }
+.meta svg { flex-shrink: 0; }
+.description { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text-secondary); }
+.actions > * { flex: 1 1 115px; }

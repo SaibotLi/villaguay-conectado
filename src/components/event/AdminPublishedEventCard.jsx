@@ -9,7 +9,7 @@ import CategoryBadge from './CategoryBadge'
 import { isRecurring, recurrenceLabel } from '../../utils/recurrence'
 import styles from './AdminCard.module.css'
 
-function AdminPublishedEventCard({ event, onDelete }) {
+function AdminPublishedEventCard({ event, onDelete, disabled, busy }) {
   return (
     <article className={styles.card}>
       <div className={styles.imageWrapper}>
@@ -34,11 +34,14 @@ function AdminPublishedEventCard({ event, onDelete }) {
         </p>
       </div>
 
+      <p className={styles.description}>{event.description}</p>
+      {busy && <p role="status">Procesando…</p>}
       <div className={styles.actions}>
-        <Button as={Link} to={`/admin/eventos/${event.id}/editar`} variant="secondary">
+        {!disabled && <Button as={Link} to={`/admin/eventos/${event.id}/editar`} variant="secondary">
           Editar
-        </Button>
-        <Button type="button" variant="danger" onClick={() => onDelete(event.id)}>
+        </Button>}
+        {!disabled && <Button as={Link} to={`/eventos/${event.id}`} variant="secondary">Ver publicado</Button>}
+        <Button type="button" variant="danger" disabled={disabled} onClick={() => onDelete(event.id)}>
           Eliminar
         </Button>
       </div>
