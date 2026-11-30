@@ -212,3 +212,10 @@
     max-height: 96vh;
   }
 }
+
+.content { min-width: 0; padding: clamp(18px, 4vw, 40px); gap: 20px; }
+.title, .description, .meta { overflow-wrap: anywhere; }
+.meta svg { flex-shrink: 0; color: var(--color-primary); }
+.metaGroup { background: var(--color-bg); padding: 14px; border-radius: var(--radius-sm); }
+.actions { gap: 12px; padding-top: 20px; }
+@media (max-width: 480px) { .actions > * { width: 100%; } .actions > * > button { width: 100%; } }

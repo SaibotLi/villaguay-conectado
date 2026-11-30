@@ -4,7 +4,7 @@
 }
 
 /* ==========================================================================
-   SECCIÓN 1 — HERO
+   SECCI�N 1 - HERO
    ========================================================================== */
 .hero {
   position: relative;
@@ -90,7 +90,7 @@
 }
 
 /* ==========================================================================
-   SECCIÓN 2 — ASÍ FUNCIONA VILLAGUAYCONECTADO
+   SECCI�N 2 - AS� FUNCIONA VILLAGUAYCONECTADO
    ========================================================================== */
 .howItWorks {
   display: grid;
@@ -184,7 +184,7 @@
 }
 
 /* ==========================================================================
-   SECCIÓN 3 — EVENTOS RECIENTES
+   SECCI�N 3 - EVENTOS RECIENTES
    ========================================================================== */
 .recentEvents {
   display: grid;
@@ -310,4 +310,25 @@
     min-height: 190px;
     max-height: 220px;
   }
+}
+
+.hero { min-height: 460px; border-radius: 22px; }
+.heroOverlay { background: linear-gradient(110deg, rgba(8,42,39,.87), rgba(8,42,39,.42)); }
+.heroContent { max-width: 50rem; }
+.heroTitle { font-size: clamp(27px, 5.4vw, 62px); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.heroEyebrow { letter-spacing: .12em; font-size: 12px; }
+.heroSubtitle { max-width: 34rem; font-size: clamp(16px, 2vw, 21px); }
+.stepNumber { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--color-surface-alt); }
+.recentEventsList { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+@media (min-width: 769px) {
+  .stepsList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stepBlock { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .stepBlockReversed .stepImageWrapper { order: 0; }
+  .stepBlockReversed .stepContent { order: 1; }
+  .stepImageWrapper, .stepImage { min-height: 0; height: 210px; }
+  .stepContent { align-content: start; grid-template-rows: auto auto 1fr auto; padding: var(--space-5); }
+}
+@media (max-width: 480px) {
+  .hero { min-height: 360px; }
+  .recentEventsHeader { align-items: flex-start; flex-wrap: wrap; }
 }

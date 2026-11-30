@@ -42,3 +42,7 @@
   font-size: 13px;
   color: var(--color-error);
 }
+
+.field { min-width: 0; gap: 6px; }
+.control { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; }
+textarea.control { resize: vertical; }

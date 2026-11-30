@@ -83,3 +83,7 @@
     padding: var(--space-4);
   }
 }
+
+.card { padding: clamp(18px, 4vw, 32px); }
+.divider { display: flex; align-items: center; gap: 12px; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--color-border); }

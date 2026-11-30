@@ -79,3 +79,7 @@
     padding-block: var(--space-5);
   }
 }
+
+.statCard { border-top: 3px solid var(--color-primary); }
+.statValue { font-size: 36px; letter-spacing: -.04em; }
+.list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }

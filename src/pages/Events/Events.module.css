@@ -285,3 +285,10 @@
     min-height: 44px;
   }
 }
+
+.header { padding: clamp(18px, 4vw, 36px); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: linear-gradient(120deg, #e0efea, #fff 85%); }
+.controls { padding: clamp(12px, 2vw, 20px); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.searchWrapper { flex: 1 1 260px; }
+.list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.item { min-width: 0; }
+@media (max-width: 640px) { .searchWrapper { flex-basis: auto; } }

@@ -89,7 +89,7 @@
   outline-offset: 2px;
 }
 
-/* Estructura semántica WAI-ARIA Grid */
+/* Estructura sem�ntica WAI-ARIA Grid */
 .daysGrid {
   display: flex;
   flex-direction: column;
@@ -159,7 +159,7 @@
   font-weight: 600;
 }
 
-/* Días de meses adyacentes: sin reducción de opacidad; color explícito con ratio 6.12:1 sobre fondo blanco */
+/* D�as de meses adyacentes: sin reducci�n de opacidad; color expl�cito con ratio 6.12:1 sobre fondo blanco */
 .adjacentMonth {
   color: var(--color-text-secondary);
   font-weight: 400;
@@ -306,3 +306,13 @@
     height: 5px;
   }
 }
+
+.calendarCard { padding: clamp(10px, 2.5vw, 28px); min-width: 0; }
+.weekRow, .weekdaysRow { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cell.currentMonth:not(.selected) { background: var(--color-bg); }
+.cell.currentMonth:hover:not(.selected) { background: #dcece6; }
+.eventIndicator { width: 8px; height: 8px; }
+.dayCountBadge { background: var(--color-surface-alt); padding: 5px 12px; border-radius: var(--radius-full); }
+.dayEventList { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+@media (min-width: 641px) { .cell { min-height: 64px; } }
+@media (max-width: 640px) { .cell { min-height: 44px; } .navButton, .todayButton { min-height: 44px; } }

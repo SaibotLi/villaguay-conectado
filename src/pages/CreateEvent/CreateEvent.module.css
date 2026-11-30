@@ -52,3 +52,8 @@
     gap: var(--space-4);
   }
 }
+
+.page { width: min(100%, 760px); margin-inline: auto; }
+.card { max-width: none; padding: clamp(16px, 4vw, 32px); }
+.dateTimeGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 480px) { .dateTimeGrid { grid-template-columns: minmax(0, 1fr); } }

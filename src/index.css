@@ -1,4 +1,4 @@
-/* Tokens del Design System (docs/DESIGN_SYSTEM.md) — fuente unica de verdad visual. */
+/* Tokens del Design System (docs/DESIGN_SYSTEM.md) - fuente unica de verdad visual. */
 :root {
   --color-primary: #0f5c5c;
   --color-primary-hover: #0c4a4a;
@@ -121,4 +121,22 @@ select {
   h1 {
     font-size: 28px;
   }
+}
+
+/* Final presentation: shared visual rhythm and accessible motion. */
+:root {
+  --color-bg: #f4f7f6;
+  --color-surface-alt: #eaf0ee;
+  --color-border: #d6e1dd;
+  --radius-sm: 9px;
+  --radius-md: 18px;
+  --shadow-sm: 0 2px 8px rgba(15, 60, 52, .06);
+  --shadow-md: 0 10px 28px rgba(15, 60, 52, .11);
+}
+h1 { letter-spacing: -.035em; font-size: clamp(28px, 4vw, 42px); }
+h2 { letter-spacing: -.025em; }
+h3 { letter-spacing: -.015em; }
+img { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
