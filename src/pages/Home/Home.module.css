@@ -332,3 +332,19 @@
   .hero { min-height: 360px; }
   .recentEventsHeader { align-items: flex-start; flex-wrap: wrap; }
 }
+
+/* Equal-weight actions in the three introductory cards. */
+.stepContent > div:last-child { align-self: end; }
+.stepContent > div:last-child > a {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  padding: 10px 14px;
+  text-align: center;
+}
+.heroActions > a:last-child {
+  background: #fff;
+  color: var(--color-primary);
+}
+.heroActions > a:last-child:hover,
+.heroActions > a:last-child:focus-visible { background: #e0efea; color: var(--color-primary-hover); }
