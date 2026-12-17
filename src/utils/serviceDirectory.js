@@ -10,6 +10,7 @@ export const DEFAULT_SERVICE_CATEGORIES = [
   'Entretenimiento',
   'Escribanías',
   'Gastronomía',
+  'Gimnasios',
   'Hotelería',
   'Inmobiliarias',
   'Kioscos',
