@@ -89,7 +89,7 @@ function Footer() {
       </div>
 
       <div className={`${containerStyles.container} ${styles.bottomBar}`}>
-        <p>Proyecto Final · Universidad Nacional del Litoral</p>
+        <p>© 2026 Tobías Linares · Proyecto Final UNL · Todos los derechos reservados</p>
         <a href="https://github.com/SaibotLi/villaguay-conectado" target="_blank" rel="noreferrer">
           Ver repositorio en GitHub
         </a>
