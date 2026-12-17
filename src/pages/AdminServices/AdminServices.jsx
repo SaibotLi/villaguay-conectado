@@ -301,38 +301,6 @@ function AdminServices() {
     }
   }
 
-  async function handleDeleteService(entry) {
-    if (lockRef.current || entry.inBaseCatalog) return
-    if (
-      !window.confirm(
-        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
-      )
-    ) {
-      return
-    }
-    lockRef.current = true
-    setBusyAction(`${entry.id}:delete`)
-    setFeedback(null)
-    try {
-      await deleteService(entry.id)
-      if (editingIdParam === entry.id) {
-        closeEditor()
-      }
-      setFeedback({
-        variant: 'success',
-        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
-      })
-    } catch {
-      setFeedback({
-        variant: 'error',
-        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
-      })
-    } finally {
-      lockRef.current = false
-      setBusyAction('')
-    }
-  }
-
   const editingEntry = useMemo(
     () => (editingIdParam ? entries.find((item) => item.id === editingIdParam) || null : null),
     [entries, editingIdParam],
@@ -620,38 +588,6 @@ function AdminServices() {
     }
   }
 
-  async function handleDeleteService(entry) {
-    if (lockRef.current || entry.inBaseCatalog) return
-    if (
-      !window.confirm(
-        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
-      )
-    ) {
-      return
-    }
-    lockRef.current = true
-    setBusyAction(`${entry.id}:delete`)
-    setFeedback(null)
-    try {
-      await deleteService(entry.id)
-      if (editingIdParam === entry.id) {
-        closeEditor()
-      }
-      setFeedback({
-        variant: 'success',
-        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
-      })
-    } catch {
-      setFeedback({
-        variant: 'error',
-        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
-      })
-    } finally {
-      lockRef.current = false
-      setBusyAction('')
-    }
-  }
-
   async function handleQuickStatusChange(entry, nextStatus) {
     if (lockRef.current) return
     if (
@@ -689,38 +625,6 @@ function AdminServices() {
           statusError?.code === 'permission-denied'
             ? 'Firestore rechazó la escritura (permission-denied). Verificá rol admin y publicación de firestore.rules.'
             : 'No pudimos actualizar el estado de la ficha.',
-      })
-    } finally {
-      lockRef.current = false
-      setBusyAction('')
-    }
-  }
-
-  async function handleDeleteService(entry) {
-    if (lockRef.current || entry.inBaseCatalog) return
-    if (
-      !window.confirm(
-        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
-      )
-    ) {
-      return
-    }
-    lockRef.current = true
-    setBusyAction(`${entry.id}:delete`)
-    setFeedback(null)
-    try {
-      await deleteService(entry.id)
-      if (editingIdParam === entry.id) {
-        closeEditor()
-      }
-      setFeedback({
-        variant: 'success',
-        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
-      })
-    } catch {
-      setFeedback({
-        variant: 'error',
-        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
       })
     } finally {
       lockRef.current = false
