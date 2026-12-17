@@ -17,6 +17,7 @@ import ProtectedRoute from '../components/ProtectedRoute/ProtectedRoute'
 import UsefulContacts from '../pages/Services/UsefulContacts'
 
 const Services = lazy(() => import('../pages/Services/Services'))
+const AdminServices = lazy(() => import('../pages/AdminServices/AdminServices'))
 
 function AppRouter() {
 	return (
@@ -46,6 +47,16 @@ function AppRouter() {
 						element={(
 							<ProtectedRoute requiredRole="admin">
 								<Admin />
+							</ProtectedRoute>
+						)}
+					/>
+					<Route
+						path="admin/servicios"
+						element={(
+							<ProtectedRoute requiredRole="admin">
+								<Suspense fallback={<p role="status">Cargando panel de servicios…</p>}>
+									<AdminServices />
+								</Suspense>
 							</ProtectedRoute>
 						)}
 					/>

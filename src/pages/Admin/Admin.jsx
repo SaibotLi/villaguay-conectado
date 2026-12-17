@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ClipboardList, CheckCircle, Search, Plus } from 'lucide-react'
+import { ClipboardList, CheckCircle, Search, Plus, Store } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import styles from './Admin.module.css'
@@ -61,7 +61,10 @@ function Admin() {
     <section className={styles.page}>
       <header className={styles.header}>
         <div><h1>Panel de administración</h1><p className={styles.subtitle}>Moderá propuestas y mantené actualizada la agenda de Villaguay.</p></div>
-        <Button as={Link} to="/proponer-evento" variant="primary"><Icon icon={Plus} size={18} />Nueva propuesta</Button>
+        <div className={styles.headerActions}>
+          <Button as={Link} to="/admin/servicios" variant="secondary"><Icon icon={Store} size={18} />Panel de servicios</Button>
+          <Button as={Link} to="/proponer-evento" variant="primary"><Icon icon={Plus} size={18} />Nueva propuesta</Button>
+        </div>
       </header>
       <div className={styles.summary}>
         <div className={styles.statCard}><Icon icon={ClipboardList} size={24} /><p className={styles.statLabel}>Pendientes de revisión</p><p className={styles.statValue}>{pendingLoading || pendingError ? '—' : pendingEvents.length}</p></div>

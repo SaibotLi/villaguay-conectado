@@ -1,0 +1,450 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — VillaguayConectado
+// ===============================================================
+//
+// This security rules file enforces the following data structures:
+//
+// 1. Collection: users/{userId}
+//    Document ID: Firebase Auth UID (userId == request.auth.uid)
+//    Fields:
+//      - displayName: string (required, 0..120 chars) - User's full name
+//      - email: string (required, 1..254 chars, immutable, matches auth token email on create) - User PII
+//      - role: string (required, 'user' | 'admin', 'user' on self-create, immutable for non-admins)
+//      - createdAt: timestamp (required, immutable, == request.time on create)
+//
+// 2. Collection: events/{eventId}
+//    Document ID: Auto-generated ID
+//    Fields:
+//      - title: string (required, 1..200 chars)
+//      - category: string (required on create, optional on legacy docs; enum of 8 categories)
+//      - description: string (required, 0..5000 chars)
+//      - location: string (required, 1..240 chars)
+//      - mapsUrl: string (required on create, optional on legacy docs, 0..500 chars)
+//      - date: string (required, 1..20 chars, YYYY-MM-DD)
+//      - time: string (required, 1..20 chars, HH:mm)
+//      - endTime: string (required on create, optional on legacy docs, 0..20 chars)
+//      - recurrence: string (required on create, optional on legacy docs; 'none' | 'weekly' | 'monthly' | 'monthly-weekday')
+//      - recurrenceDays: list<int> (required on create, optional on legacy docs; size <= 7, elements in 0..6)
+//      - recurrenceUntil: string (required on create, optional on legacy docs, 0..20 chars)
+//      - imageUrl: string (required on create, optional on legacy docs, 0..500 chars)
+//      - status: string (required, 'pending' | 'approved' | 'rejected'; 'pending' on create)
+//      - createdBy: string (required on create, immutable, == request.auth.uid on create)
+//      - createdAt: timestamp (required on create, immutable, == request.time on create)
+//
+// 3. Collection: interests/{interestId}
+//    Document ID: Composite key "${eventId}_${userId}"
+//    Fields:
+//      - eventId: string (required, 1..128 chars, immutable)
+//      - userId: string (required, 1..128 chars, immutable, == request.auth.uid)
+//      - createdAt: timestamp (required, immutable, == request.time)
+//
+// 4. Collection: businesses/{businessId}
+//    Document ID: Catalog entry slug/ID or custom business ID
+//    Fields:
+//      - name: string (required, 1..160 chars)
+//      - slug: string (required, 0..180 chars)
+//      - category: string (required, 0..80 chars)
+//      - description: string (required, 0..1200 chars)
+//      - address: string (required, 0..240 chars)
+//      - hours: list<string> (required, size <= 14, each item 0..200 chars)
+//      - mapsStatus: string (required, 'profile' | 'coordinates' | 'listed' | 'search' | 'none')
+//      - mapsUrl: string (required, 0..500 chars)
+//      - reviewUrl: string (required, 0..500 chars)
+//      - latitude: string (required, 0..40 chars)
+//      - longitude: string (required, 0..40 chars)
+//      - contactConfirmed: bool (required; commercial channels allowed ONLY when true)
+//      - phone: string (required, 0..60 chars; '' unless contactConfirmed == true)
+//      - whatsapp: string (required, 0..80 chars; '' unless contactConfirmed == true)
+//      - instagram: string (required, 0..240 chars; '' unless contactConfirmed == true)
+//      - website: string (required, 0..300 chars; '' unless contactConfirmed == true)
+//      - menuUrl: string (required, 0..300 chars; '' unless contactConfirmed == true)
+//      - ownerUid: string (required, 0..128 chars; '' when unclaimed)
+//      - status: string (required, 'draft' | 'published' | 'retired')
+//      - updatedBy: string (required, == request.auth.uid)
+//      - updatedAt: timestamp (required, == request.time)
+//      - createdAt: timestamp (optional on legacy/override update, immutable once set)
+//
+// 5. Collection: businesses_private/{businessId}
+//    Document ID: Matches businesses/{businessId} or static catalog ID
+//    Fields (admin-only scouting notes & unconfirmed contact channels):
+//      - draftPhone: string (optional, 0..60 chars)
+//      - draftWhatsapp: string (optional, 0..80 chars)
+//      - draftInstagram: string (optional, 0..240 chars)
+//      - draftWebsite: string (optional, 0..300 chars)
+//      - draftMenuUrl: string (optional, 0..300 chars)
+//      - confirmedBy: string (optional, 0..160 chars)
+//      - internalNotes: string (optional, 0..1500 chars)
+//      - updatedBy: string (required, == request.auth.uid)
+//      - updatedAt: timestamp (required, == request.time)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isBoundedString(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || isBoundedString(data[field], 0, maxLen);
+    }
+
+    function isValidHoursItem(items, idx) {
+      return items.size() <= idx || isBoundedString(items[idx], 0, 200);
+    }
+
+    function isValidHoursList(items) {
+      return items is list
+        && items.size() <= 14
+        && isValidHoursItem(items, 0)
+        && isValidHoursItem(items, 1)
+        && isValidHoursItem(items, 2)
+        && isValidHoursItem(items, 3)
+        && isValidHoursItem(items, 4)
+        && isValidHoursItem(items, 5)
+        && isValidHoursItem(items, 6)
+        && isValidHoursItem(items, 7)
+        && isValidHoursItem(items, 8)
+        && isValidHoursItem(items, 9)
+        && isValidHoursItem(items, 10)
+        && isValidHoursItem(items, 11)
+        && isValidHoursItem(items, 12)
+        && isValidHoursItem(items, 13);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used across both create and update)
+    // ===============================================================
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(['displayName', 'email', 'role', 'createdAt'])
+        && hasRequiredFields(['displayName', 'email', 'role', 'createdAt'])
+        && isBoundedString(data.displayName, 0, 120)
+        && isBoundedString(data.email, 1, 254)
+        && data.role in ['user', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEventFields(data) {
+      return hasOnlyAllowedFields([
+          'title',
+          'category',
+          'description',
+          'location',
+          'mapsUrl',
+          'date',
+          'time',
+          'endTime',
+          'recurrence',
+          'recurrenceDays',
+          'recurrenceUntil',
+          'imageUrl',
+          'status',
+          'createdBy',
+          'createdAt'
+        ])
+        && hasRequiredFields(['title', 'description', 'location', 'date', 'time', 'status'])
+        && isBoundedString(data.title, 1, 200)
+        && (!('category' in data) || data.category in [
+          'musica',
+          'cultura',
+          'deportes',
+          'educacion',
+          'gastronomia',
+          'comunidad',
+          'nocturna',
+          'otros'
+        ])
+        && isBoundedString(data.description, 0, 5000)
+        && isBoundedString(data.location, 1, 240)
+        && isOptionalBoundedString(data, 'mapsUrl', 500)
+        && isBoundedString(data.date, 1, 20)
+        && isBoundedString(data.time, 1, 20)
+        && isOptionalBoundedString(data, 'endTime', 20)
+        && (!('recurrence' in data) || data.recurrence in ['none', 'weekly', 'monthly', 'monthly-weekday'])
+        && (!('recurrenceDays' in data) || (
+          data.recurrenceDays is list
+          && data.recurrenceDays.size() <= 7
+          && data.recurrenceDays.hasOnly([0, 1, 2, 3, 4, 5, 6])
+        ))
+        && isOptionalBoundedString(data, 'recurrenceUntil', 20)
+        && isOptionalBoundedString(data, 'imageUrl', 500)
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('createdBy' in data) || isBoundedString(data.createdBy, 1, 128))
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidEventCreate(data) {
+      return isValidEventFields(data)
+        && hasRequiredFields([
+          'title',
+          'category',
+          'description',
+          'location',
+          'mapsUrl',
+          'date',
+          'time',
+          'endTime',
+          'recurrence',
+          'recurrenceDays',
+          'recurrenceUntil',
+          'imageUrl',
+          'status',
+          'createdBy',
+          'createdAt'
+        ])
+        && data.status == 'pending'
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidInterest(data, interestId) {
+      return hasOnlyAllowedFields(['eventId', 'userId', 'createdAt'])
+        && hasRequiredFields(['eventId', 'userId', 'createdAt'])
+        && isBoundedString(data.eventId, 1, 128)
+        && isBoundedString(data.userId, 1, 128)
+        && data.userId == request.auth.uid
+        && interestId == (data.eventId + '_' + request.auth.uid)
+        && data.createdAt == request.time;
+    }
+
+    function isValidBusiness(data) {
+      return hasOnlyAllowedFields([
+          'name',
+          'slug',
+          'category',
+          'description',
+          'address',
+          'hours',
+          'mapsStatus',
+          'mapsUrl',
+          'reviewUrl',
+          'latitude',
+          'longitude',
+          'contactConfirmed',
+          'phone',
+          'whatsapp',
+          'instagram',
+          'website',
+          'menuUrl',
+          'ownerUid',
+          'status',
+          'updatedBy',
+          'updatedAt',
+          'createdAt'
+        ])
+        && hasRequiredFields([
+          'name',
+          'slug',
+          'category',
+          'description',
+          'address',
+          'hours',
+          'mapsStatus',
+          'mapsUrl',
+          'reviewUrl',
+          'latitude',
+          'longitude',
+          'contactConfirmed',
+          'phone',
+          'whatsapp',
+          'instagram',
+          'website',
+          'menuUrl',
+          'ownerUid',
+          'status',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && isBoundedString(data.name, 1, 160)
+        && isBoundedString(data.slug, 0, 180)
+        && isBoundedString(data.category, 0, 80)
+        && isBoundedString(data.description, 0, 1200)
+        && isBoundedString(data.address, 0, 240)
+        && isValidHoursList(data.hours)
+        && data.mapsStatus in ['profile', 'coordinates', 'listed', 'search', 'none']
+        && isBoundedString(data.mapsUrl, 0, 500)
+        && isBoundedString(data.reviewUrl, 0, 500)
+        && isBoundedString(data.latitude, 0, 40)
+        && isBoundedString(data.longitude, 0, 40)
+        && data.contactConfirmed is bool
+        && isBoundedString(data.phone, 0, 60)
+        && isBoundedString(data.whatsapp, 0, 80)
+        && isBoundedString(data.instagram, 0, 240)
+        && isBoundedString(data.website, 0, 300)
+        && isBoundedString(data.menuUrl, 0, 300)
+        && isBoundedString(data.ownerUid, 0, 128)
+        && data.status in ['draft', 'published', 'retired']
+        && isBoundedString(data.updatedBy, 1, 128)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (
+          data.contactConfirmed == true
+          || (
+            data.phone == ''
+            && data.whatsapp == ''
+            && data.instagram == ''
+            && data.website == ''
+            && data.menuUrl == ''
+          )
+        );
+    }
+
+    function isBusinessCreatedAtValidOnCreate(data) {
+      return !('createdAt' in data) || data.createdAt == request.time;
+    }
+
+    function isBusinessCreatedAtValidOnUpdate(data) {
+      return (
+        ('createdAt' in resource.data
+          && 'createdAt' in data
+          && data.createdAt == resource.data.createdAt)
+        ||
+        (!('createdAt' in resource.data)
+          && (!('createdAt' in data) || data.createdAt == request.time))
+      );
+    }
+
+    function isValidBusinessPrivate(data) {
+      return hasOnlyAllowedFields([
+          'draftPhone',
+          'draftWhatsapp',
+          'draftInstagram',
+          'draftWebsite',
+          'draftMenuUrl',
+          'confirmedBy',
+          'internalNotes',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && hasRequiredFields(['updatedBy', 'updatedAt'])
+        && isOptionalBoundedString(data, 'draftPhone', 60)
+        && isOptionalBoundedString(data, 'draftWhatsapp', 80)
+        && isOptionalBoundedString(data, 'draftInstagram', 240)
+        && isOptionalBoundedString(data, 'draftWebsite', 300)
+        && isOptionalBoundedString(data, 'draftMenuUrl', 300)
+        && isOptionalBoundedString(data, 'confirmedBy', 160)
+        && isOptionalBoundedString(data, 'internalNotes', 1500)
+        && isBoundedString(data.updatedBy, 1, 128)
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Profiles (PII-protected: owner or admin only; self-escalation blocked)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId)
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.role == 'user'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isValidUserProfile(request.resource.data)
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          (isOwner(userId) && request.resource.data.role == resource.data.role)
+          || isAdmin()
+        );
+
+      allow delete: if false;
+    }
+
+    // 2. Events (Public approved agenda; authenticated pending proposals; admin moderation)
+    match /events/{eventId} {
+      allow read: if resource.data.status == 'approved'
+        || (isAuthenticated() && (resource.data.createdBy == request.auth.uid || isAdmin()));
+
+      allow create: if isAuthenticated()
+        && isValidEventCreate(request.resource.data);
+
+      allow update: if isAdmin()
+        && isValidEventFields(request.resource.data)
+        && areImmutableFieldsUnchanged(['createdBy', 'createdAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. Event Interests (Public count queries; authenticated owner toggle via create/delete)
+    match /interests/{interestId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated()
+        && isValidInterest(request.resource.data, interestId);
+
+      allow delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow update: if false;
+    }
+
+    // 4. Services Directory Public Overrides, Additions & Tombstones (Admin-authored only)
+    match /businesses/{businessId} {
+      allow read: if resource.data.status in ['published', 'retired'] || isAdmin();
+
+      allow create: if isAdmin()
+        && isValidBusiness(request.resource.data)
+        && isBusinessCreatedAtValidOnCreate(request.resource.data);
+
+      allow update: if isAdmin()
+        && isValidBusiness(request.resource.data)
+        && isBusinessCreatedAtValidOnUpdate(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // 5. Services Directory Private Scouting & Unconfirmed Contacts (Strictly admin-only)
+    match /businesses_private/{businessId} {
+      allow read: if isAdmin();
+
+      allow create, update: if isAdmin()
+        && isValidBusinessPrivate(request.resource.data);
+
+      allow delete: if isAdmin();
+    }
+
+    // 6. Explicit Default Deny for all other collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

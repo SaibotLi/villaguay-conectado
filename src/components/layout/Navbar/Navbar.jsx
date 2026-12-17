@@ -44,7 +44,12 @@ function Navbar() {
     ? [
         ...baseNavItems,
         { to: '/mis-intereses', label: 'Mis intereses' },
-        ...(user.role === 'admin' ? [{ to: '/admin', label: 'Panel de administración' }] : []),
+        ...(user.role === 'admin'
+          ? [
+              { to: '/admin', label: 'Panel de eventos', end: true },
+              { to: '/admin/servicios', label: 'Panel de servicios' },
+            ]
+          : []),
       ]
     : baseNavItems
 

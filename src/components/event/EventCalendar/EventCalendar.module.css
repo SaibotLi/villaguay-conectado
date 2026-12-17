@@ -89,7 +89,7 @@
   outline-offset: 2px;
 }
 
-/* Estructura sem�ntica WAI-ARIA Grid */
+/* Estructura semántica WAI-ARIA Grid */
 .daysGrid {
   display: flex;
   flex-direction: column;
@@ -159,7 +159,7 @@
   font-weight: 600;
 }
 
-/* D�as de meses adyacentes: sin reducci�n de opacidad; color expl�cito con ratio 6.12:1 sobre fondo blanco */
+/* Días de meses adyacentes: sin reducción de opacidad; color explícito con ratio 6.12:1 sobre fondo blanco */
 .adjacentMonth {
   color: var(--color-text-secondary);
   font-weight: 400;

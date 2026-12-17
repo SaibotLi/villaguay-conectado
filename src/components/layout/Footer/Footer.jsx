@@ -19,7 +19,12 @@ function Footer() {
     ? [
         { to: '/mis-intereses', label: 'Mis intereses' },
         { to: '/proponer-evento', label: 'Proponer evento' },
-        ...(user.role === 'admin' ? [{ to: '/admin', label: 'Panel de administración' }] : []),
+        ...(user.role === 'admin'
+          ? [
+              { to: '/admin', label: 'Panel de eventos' },
+              { to: '/admin/servicios', label: 'Panel de servicios' },
+            ]
+          : []),
       ]
     : [{ to: '/proponer-evento', label: 'Proponer evento' }]
 

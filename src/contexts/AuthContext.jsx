@@ -18,6 +18,35 @@ function AuthProvider({ children }) {
 	const [loading, setLoading] = useState(true)
 
 	useEffect(() => {
+		if (import.meta.env.DEV && import.meta.env.VITE_DEV_ADMIN_SANDBOX === 'true') {
+			const urlParams = new URLSearchParams(window.location.search)
+			const requestedRole = urlParams.get('sandboxRole')
+			if (requestedRole && ['admin', 'user', 'anon'].includes(requestedRole)) {
+				window.localStorage.setItem('vc_dev_sandbox_role', requestedRole)
+			}
+			const syncSandboxUser = () => {
+				const role = window.localStorage.getItem('vc_dev_sandbox_role') || 'admin'
+				if (role === 'anon') {
+					setUser(null)
+				} else {
+					setUser({
+						uid: role === 'admin' ? 'dev-admin-uid' : 'dev-user-uid',
+						email: role === 'admin' ? 'admin@villaguay.local' : 'vecino@villaguay.local',
+						displayName: role === 'admin' ? 'Tobías (Admin)' : 'Usuario Común',
+						role,
+					})
+				}
+				setLoading(false)
+			}
+			syncSandboxUser()
+			window.addEventListener('storage', syncSandboxUser)
+			window.addEventListener('vc-sandbox-role-change', syncSandboxUser)
+			return () => {
+				window.removeEventListener('storage', syncSandboxUser)
+				window.removeEventListener('vc-sandbox-role-change', syncSandboxUser)
+			}
+		}
+
 		// Mantiene sincronizado el estado local con la sesión real en Firebase Authentication.
 		const unsubscribe = observeAuthState(async (firebaseUser) => {
 			if (!firebaseUser) {
