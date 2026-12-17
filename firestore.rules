@@ -496,9 +496,9 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 3. Event Interests (Public count queries; authenticated owner toggle via create/delete)
+    // 3. Event Interests (Authenticated read; authenticated owner toggle via create/delete)
     match /interests/{interestId} {
-      allow read: if true;
+      allow read: if isAuthenticated();
 
       allow create: if isAuthenticated()
         && isValidInterest(request.resource.data, interestId);
@@ -591,7 +591,22 @@ service cloud.firestore {
       allow create: if false;
     }
 
-    // 8. Business Metrics (Public action counters; admin or verified owner read)
+    // 8. Business Metrics (Strict +1 increment only; admin or verified owner read)
+    function isMetricCounterValidOnCreate(data, key) {
+      return !(key in data) || data[key] == 1;
+    }
+
+    function isMetricCounterValidOnUpdate(data, key) {
+      return !(key in data.diff(resource.data).affectedKeys())
+        || (
+          data[key] is int
+          && (
+            (key in resource.data && resource.data[key] is int && data[key] == resource.data[key] + 1)
+            || (!(key in resource.data) && data[key] == 1)
+          )
+        );
+    }
+
     match /business_metrics/{businessId} {
       allow read: if isAdmin()
         || (
@@ -599,17 +614,46 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/businesses/$(businessId))
           && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid
         );
-      allow create, update: if request.resource.data.keys().hasOnly([
-        'views',
-        'whatsapp',
-        'phone',
-        'directions',
-        'review',
-        'instagram',
-        'menu',
-        'website',
-        'updatedAt'
-      ]);
+      allow create: if request.resource.data.keys().hasOnly([
+          'views',
+          'whatsapp',
+          'phone',
+          'directions',
+          'review',
+          'instagram',
+          'menu',
+          'website',
+          'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && isMetricCounterValidOnCreate(request.resource.data, 'views')
+        && isMetricCounterValidOnCreate(request.resource.data, 'whatsapp')
+        && isMetricCounterValidOnCreate(request.resource.data, 'phone')
+        && isMetricCounterValidOnCreate(request.resource.data, 'directions')
+        && isMetricCounterValidOnCreate(request.resource.data, 'review')
+        && isMetricCounterValidOnCreate(request.resource.data, 'instagram')
+        && isMetricCounterValidOnCreate(request.resource.data, 'menu')
+        && isMetricCounterValidOnCreate(request.resource.data, 'website');
+      allow update: if request.resource.data.keys().hasOnly([
+          'views',
+          'whatsapp',
+          'phone',
+          'directions',
+          'review',
+          'instagram',
+          'menu',
+          'website',
+          'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time
+        && isMetricCounterValidOnUpdate(request.resource.data, 'views')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'whatsapp')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'phone')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'directions')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'review')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'instagram')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'menu')
+        && isMetricCounterValidOnUpdate(request.resource.data, 'website');
       allow delete: if isAdmin();
     }
 
