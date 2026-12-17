@@ -8,8 +8,8 @@
    ========================================================================== */
 .hero {
   position: relative;
-  min-height: 460px;
-  border-radius: var(--radius-md);
+  min-height: 500px;
+  border-radius: 22px;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -34,28 +34,30 @@
   z-index: 2;
   background: linear-gradient(
     180deg,
-    rgba(15, 45, 40, 0.38) 0%,
-    rgba(15, 45, 40, 0.65) 100%
+    rgba(8, 38, 35, 0.68) 0%,
+    rgba(8, 38, 35, 0.82) 52%,
+    rgba(6, 28, 26, 0.92) 100%
   );
 }
 
 .heroContent {
   position: relative;
   z-index: 3;
+  width: 100%;
+  max-width: 48rem;
   display: grid;
   justify-items: center;
   text-align: center;
   gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
-  max-width: 44rem;
+  padding: clamp(24px, 4.5vw, 44px) clamp(14px, 3.5vw, 32px);
 }
 
 .heroEyebrow {
   margin: 0;
   color: #e0f2f1;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
@@ -63,30 +65,158 @@
 .heroTitle {
   margin: 0;
   color: #ffffff;
-  font-size: 38px;
+  font-size: clamp(28px, 5.2vw, 58px);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .heroSubtitle {
   margin: 0;
-  color: #f7f8f7;
-  font-size: 18px;
+  max-width: 34rem;
+  color: #f4faf9;
+  font-size: clamp(15px, 2vw, 19px);
   line-height: 1.4;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+.heroHub {
+  width: 100%;
+  max-width: 32rem;
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
 }
 
-.heroButton {
-  padding-inline: var(--space-5);
+.heroMainGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.heroAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  text-align: center;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.heroAction svg,
+.heroQuickPill svg {
+  flex-shrink: 0;
+}
+
+.heroAction:focus-visible,
+.heroQuickPill:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.heroPrimaryTeal {
+  background: var(--color-primary);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+.heroPrimaryTeal:hover {
+  background: var(--color-primary-hover);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.heroPrimaryLight {
+  background: #ffffff;
+  color: var(--color-primary);
+  border: 1px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.heroPrimaryLight:hover {
+  background: #e6f2ef;
+  color: var(--color-primary-hover);
+  border-color: #e6f2ef;
+}
+
+.heroGlass {
+  background: rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+}
+
+.heroGlass:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.heroQuickDock {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.heroQuickLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cbe3df;
+}
+
+.heroQuickRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.heroQuickPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(7, 28, 26, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(224, 242, 241, 0.28);
+  color: #f0f9f8;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.heroQuickPill:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.externalIcon {
+  opacity: 0.8;
 }
 
 /* ==========================================================================
@@ -163,6 +293,12 @@
 }
 
 .stepNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--color-surface-alt);
   color: var(--color-primary);
   font-size: 14px;
   font-weight: 700;
@@ -181,6 +317,18 @@
   color: var(--color-text-secondary);
   font-size: 15px;
   line-height: 1.5;
+}
+
+.stepContent > div:last-child {
+  align-self: end;
+}
+
+.stepContent > div:last-child > a {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  padding: 10px 14px;
+  text-align: center;
 }
 
 /* ==========================================================================
@@ -227,7 +375,7 @@
   padding: 0;
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
 }
 
 .recentEventsItem {
@@ -237,25 +385,44 @@
 /* ==========================================================================
    RESPONSIVE
    ========================================================================== */
+@media (min-width: 769px) {
+  .stepsList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stepBlock {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .stepBlockReversed .stepImageWrapper {
+    order: 0;
+  }
+
+  .stepBlockReversed .stepContent {
+    order: 1;
+  }
+
+  .stepImageWrapper,
+  .stepImage {
+    min-height: 0;
+    height: 210px;
+  }
+
+  .stepContent {
+    align-content: start;
+    grid-template-rows: auto auto 1fr auto;
+    padding: var(--space-5);
+  }
+}
+
 @media (max-width: 768px) {
   .page {
     gap: var(--space-6);
   }
 
   .hero {
-    min-height: 380px;
-  }
-
-  .heroContent {
-    padding: var(--space-5) var(--space-3);
-  }
-
-  .heroTitle {
-    font-size: 28px;
-  }
-
-  .heroSubtitle {
-    font-size: 16px;
+    min-height: 460px;
   }
 
   .stepBlock {
@@ -270,11 +437,7 @@
     order: 2;
   }
 
-  .stepImageWrapper {
-    min-height: 220px;
-    max-height: 260px;
-  }
-
+  .stepImageWrapper,
   .stepImage {
     min-height: 220px;
     max-height: 260px;
@@ -292,17 +455,19 @@
 
 @media (max-width: 480px) {
   .hero {
-    min-height: 340px;
+    min-height: 440px;
   }
 
-  .heroActions {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
+  .heroAction {
+    padding: 10px 10px;
+    font-size: 13.5px;
+    gap: 6px;
   }
 
-  .heroButton {
-    width: 100%;
+  .heroQuickPill {
+    padding: 8px 10px;
+    font-size: 12.5px;
+    gap: 5px;
   }
 
   .stepImageWrapper,
@@ -310,41 +475,16 @@
     min-height: 190px;
     max-height: 220px;
   }
+
+  .recentEventsHeader {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
-.hero { min-height: 460px; border-radius: 22px; }
-.heroOverlay { background: linear-gradient(110deg, rgba(8,42,39,.87), rgba(8,42,39,.42)); }
-.heroContent { max-width: 50rem; }
-.heroTitle { font-size: clamp(27px, 5.4vw, 62px); letter-spacing: -.045em; overflow-wrap: anywhere; }
-.heroEyebrow { letter-spacing: .12em; font-size: 12px; }
-.heroSubtitle { max-width: 34rem; font-size: clamp(16px, 2vw, 21px); }
-.stepNumber { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--color-surface-alt); }
-.recentEventsList { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
-@media (min-width: 769px) {
-  .stepsList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .stepBlock { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .stepBlockReversed .stepImageWrapper { order: 0; }
-  .stepBlockReversed .stepContent { order: 1; }
-  .stepImageWrapper, .stepImage { min-height: 0; height: 210px; }
-  .stepContent { align-content: start; grid-template-rows: auto auto 1fr auto; padding: var(--space-5); }
+@media (max-width: 359px) {
+  .heroMainGrid,
+  .heroQuickRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-@media (max-width: 480px) {
-  .hero { min-height: 360px; }
-  .recentEventsHeader { align-items: flex-start; flex-wrap: wrap; }
-}
-
-/* Equal-weight actions in the three introductory cards. */
-.stepContent > div:last-child { align-self: end; }
-.stepContent > div:last-child > a {
-  width: 100%;
-  min-height: 46px;
-  justify-content: center;
-  padding: 10px 14px;
-  text-align: center;
-}
-.heroActions > a:last-child {
-  background: #fff;
-  color: var(--color-primary);
-}
-.heroActions > a:last-child:hover,
-.heroActions > a:last-child:focus-visible { background: #e0efea; color: var(--color-primary-hover); }

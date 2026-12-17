@@ -1,5 +1,17 @@
+import { useSearchParams } from 'react-router-dom'
+import Button from '../../components/ui/Button/Button'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import styles from './Contact.module.css'
+
+const BUSINESS_WHATSAPP_URL =
+  'https://wa.me/5493455436036?text=' +
+  encodeURIComponent(
+    'Hola Tobías, quiero registrar o actualizar mi negocio en el directorio gratuito de VillaguayConectado. Te comparto los datos (nombre, rubro, dirección, horarios y contacto):',
+  )
+
+const BUSINESS_MAILTO_URL =
+  'mailto:TobiL8485@gmail.com?subject=' +
+  encodeURIComponent('Registrar negocio en VillaguayConectado')
 
 const contactChannels = [
   {
@@ -29,17 +41,34 @@ const socialChannels = [
 ]
 
 function Contact() {
-  useDocumentTitle('Contacto')
+  const [searchParams] = useSearchParams()
+  const isBusinessRegistration = searchParams.get('motivo') === 'negocio'
+
+  useDocumentTitle(isBusinessRegistration ? 'Registrar mi negocio' : 'Contacto')
 
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
-        <p className={styles.eyebrow}>Estamos para escucharte</p>
-        <h1>Contacto</h1>
-        <p className={styles.lead}>
-          ¿Tenés una consulta, una sugerencia o querés conocer más sobre VillaguayConectado?
-          Elegí el canal que te resulte más cómodo.
+        <p className={styles.eyebrow}>
+          {isBusinessRegistration ? 'Directorio comercial gratuito' : 'Estamos para escucharte'}
         </p>
+        <h1>{isBusinessRegistration ? 'Sumá tu negocio a VillaguayConectado' : 'Contacto'}</h1>
+        <p className={styles.lead}>
+          {isBusinessRegistration
+            ? 'La ficha básica es gratuita y no requiere crear una cuenta. Envianos nombre, rubro, dirección, horarios y los datos de contacto que autorices publicar.'
+            : '¿Tenés una consulta, una sugerencia o querés conocer más sobre VillaguayConectado? Elegí el canal que te resulte más cómodo.'}
+        </p>
+
+        {isBusinessRegistration ? (
+          <div className={styles.businessActions}>
+            <Button as="a" href={BUSINESS_WHATSAPP_URL} target="_blank" rel="noreferrer" variant="primary">
+              Enviar datos por WhatsApp
+            </Button>
+            <Button as="a" href={BUSINESS_MAILTO_URL} variant="secondary">
+              Enviar por correo
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       <section aria-labelledby="contact-channels-title">

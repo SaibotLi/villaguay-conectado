@@ -1,4 +1,13 @@
 import { Link } from 'react-router-dom'
+import {
+  Building2,
+  CalendarDays,
+  ExternalLink,
+  HeartPulse,
+  Phone,
+  PlusCircle,
+  Store,
+} from 'lucide-react'
 import { useEvents } from '../../hooks/useEvents'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import EventCard from '../../components/event/EventCard'
@@ -30,30 +39,63 @@ function Home() {
         />
         <div className={styles.heroOverlay} />
         <div className={styles.heroContent}>
-          <p className={styles.heroEyebrow}>La agenda comunitaria de la ciudad</p>
+          <p className={styles.heroEyebrow}>La agenda y guía comunitaria de la ciudad</p>
           <h1 className={styles.heroTitle}>VillaguayConectado</h1>
           <p className={styles.heroSubtitle}>
-            Descubrí eventos, comercios y servicios de Villaguay.
+            Descubrí eventos, comercios y accesos útiles de Villaguay en un solo lugar.
           </p>
-          <div className={styles.heroActions}>
-            <Button as={Link} to="/eventos" variant="primary" className={styles.heroButton}>
-              Ver eventos
-            </Button>
-            <Button as={Link} to="/servicios" variant="secondary" className={styles.heroButton}>
-              Ver servicios
-            </Button>
+
+          <div className={styles.heroHub}>
+            {/* Nivel 1 y 2: Grilla simétrica Eventos (izq.) | Comercios y Servicios (der.) */}
+            <div className={styles.heroMainGrid}>
+              <Link to="/eventos" className={`${styles.heroAction} ${styles.heroPrimaryTeal}`}>
+                <CalendarDays size={18} aria-hidden="true" />
+                <span>Ver eventos</span>
+              </Link>
+
+              <Link to="/servicios" className={`${styles.heroAction} ${styles.heroPrimaryLight}`}>
+                <Store size={18} aria-hidden="true" />
+                <span>Ver servicios</span>
+              </Link>
+
+              <Link to="/proponer-evento" className={`${styles.heroAction} ${styles.heroGlass}`}>
+                <PlusCircle size={17} aria-hidden="true" />
+                <span>Proponer evento</span>
+              </Link>
+
+              <Link
+                to="/contacto?motivo=negocio"
+                className={`${styles.heroAction} ${styles.heroGlass}`}
+              >
+                <Building2 size={17} aria-hidden="true" />
+                <span>Registrar mi negocio</span>
+              </Link>
+            </div>
+
+            {/* Nivel 3: Accesos rápidos ciudadanos integrados dentro del Hero */}
+            <nav className={styles.heroQuickDock} aria-label="Accesos rápidos de utilidad">
+              <span className={styles.heroQuickLabel}>Consultas rápidas</span>
+              <div className={styles.heroQuickRow}>
+                <a
+                  href="https://farmaciasdeturnovillaguay.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={styles.heroQuickPill}
+                >
+                  <HeartPulse size={16} aria-hidden="true" />
+                  <span>Farmacia de turno</span>
+                  <ExternalLink size={13} aria-hidden="true" className={styles.externalIcon} />
+                </a>
+
+                <Link to="/telefonos-utiles" className={styles.heroQuickPill}>
+                  <Phone size={16} aria-hidden="true" />
+                  <span>Teléfonos útiles</span>
+                </Link>
+              </div>
+            </nav>
           </div>
         </div>
       </section>
-
-      <nav className={styles.heroActions} aria-label="Accesos útiles">
-        <Button as="a" href="https://farmaciasdeturnovillaguay.com/" variant="secondary">
-          Farmacia de turno
-        </Button>
-        <Button as={Link} to="/telefonos-utiles" variant="secondary">
-          Teléfonos útiles
-        </Button>
-      </nav>
 
       {/* SECCIÓN 2 - ASÍ FUNCIONA VILLAGUAYCONECTADO */}
       <section className={styles.howItWorks} aria-labelledby="how-it-works-heading">
