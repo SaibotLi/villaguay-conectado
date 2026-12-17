@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $catalogPath = Join-Path $root 'src/data/services.json'
 $previous = @{}
@@ -7,11 +7,14 @@ foreach ($entry in (Get-Content -LiteralPath $catalogPath -Raw -Encoding utf8 | 
 }
 $catalog = Import-Csv -LiteralPath (Join-Path $root 'docs/servicios-villaguay.csv') -Encoding utf8
 $items = foreach ($item in $catalog) {
-    $entry = [ordered]@{
+    $rawPhone = if ($item.telefono) { $item.telefono.Trim() } else { '' }
+    $phone = if ($rawPhone -match '^(A consultar|03455-000000)$') { '' } else { $rawPhone }
+    [ordered]@{
         id = $item.id
         name = $item.nombre
         category = $item.rubro
         address = $item.direccion
+        phone = $phone
         mapsUrl = $item.google_maps
         mapsStatus = switch ($item.tipo_enlace_maps) {
             'ubicación por coordenadas' { 'coordinates' }
@@ -22,10 +25,6 @@ $items = foreach ($item in $catalog) {
         instagram = $item.instagram
         hours = @($item.horarios -split ' \| ' | Where-Object { $_ })
     }
-    if (!$previous.ContainsKey($item.id) -or $previous[$item.id].status -eq 'draft') {
-        $entry.status = 'draft'
-    }
-    $entry
 }
 $items = @($items) + @(foreach ($id in @('dion', 'g24')) {
     if ($previous.ContainsKey($id) -and $id -notin $catalog.id) {

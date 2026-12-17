@@ -179,6 +179,7 @@ export function normalizeBaseCatalogEntry(raw) {
   const mapsUrl = String(raw?.mapsUrl ?? '').trim()
   const coords = mapsStatus === 'coordinates' ? extractCoordinatesFromMapsUrl(mapsUrl) : { latitude: '', longitude: '' }
   const instagram = normalizeInstagramUrl(raw?.instagram ?? '')
+  const phone = String(raw?.phone ?? '').trim()
   const hours = parseHoursInput(raw?.hours)
 
   return {
@@ -194,8 +195,8 @@ export function normalizeBaseCatalogEntry(raw) {
     reviewUrl: '',
     latitude: coords.latitude,
     longitude: coords.longitude,
-    contactConfirmed: Boolean(instagram),
-    phone: '',
+    contactConfirmed: Boolean(instagram || phone),
+    phone,
     whatsapp: '',
     instagram,
     website: '',
