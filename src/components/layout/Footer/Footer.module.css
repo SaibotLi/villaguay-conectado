@@ -85,7 +85,16 @@
 
 @media (max-width: 900px) {
   .inner {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .brandColumn {
+    grid-column: 1 / -1;
+    justify-items: center;
+    text-align: center;
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
   }
 }
 
@@ -98,10 +107,17 @@
     grid-template-columns: 1fr;
     gap: var(--space-5);
     padding-block: var(--space-6);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .column {
+    justify-items: center;
   }
 
   .bottomBar {
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
     flex-direction: column;
   }
 }

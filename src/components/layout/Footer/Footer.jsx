@@ -27,7 +27,11 @@ function Footer() {
             ]
           : []),
       ]
-    : [{ to: '/proponer-evento', label: 'Proponer evento' }]
+    : [
+        { to: '/proponer-evento', label: 'Proponer evento' },
+        { to: '/contacto?motivo=negocio', label: 'Registrar mi negocio' },
+        { to: '/login', label: 'Ingresar' },
+      ]
 
   return (
     <footer className={styles.footer}>
