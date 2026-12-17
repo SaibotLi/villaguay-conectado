@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -100,53 +101,92 @@ export async function approveBusinessClaim({ claim, entry, adminUid, reviewNote 
     throw new Error('Datos incompletos para aprobar el reclamo.')
   }
 
-  const { publicPayload } = buildBusinessPayloads(
-    {
-      name: entry.name,
-      category: entry.category,
-      description: entry.description,
-      address: entry.address,
-      hours: entry.hours,
-      mapsStatus: entry.mapsStatus,
-      mapsUrl: entry.mapsUrl,
-      reviewUrl: entry.reviewUrl,
-      latitude: entry.latitude,
-      longitude: entry.longitude,
-      contactConfirmed: entry.contactConfirmed,
-      phone: entry.phone,
-      whatsapp: entry.whatsapp,
-      instagram: entry.instagram,
-      website: entry.website,
-      menuUrl: entry.menuUrl,
-      ownerUid: claim.userId,
-    },
-    {
-      id: entry.id,
-      status: entry.status === 'retired' ? 'published' : entry.status,
-      userUid: adminUid,
-    },
-  )
-
   const businessRef = doc(db, BUSINESSES_COLLECTION, entry.id)
-  const existing = await getDoc(businessRef)
-  await setDoc(businessRef, {
-    ...publicPayload,
-    createdAt: existing.exists() ? existing.data()?.createdAt || serverTimestamp() : serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  })
-
   const claimRef = doc(db, CLAIMS_COLLECTION, claim.id)
-  await updateDoc(claimRef, {
-    status: 'approved',
-    reviewedBy: adminUid,
-    reviewedAt: serverTimestamp(),
-    reviewNote: String(reviewNote ?? '').trim().slice(0, 300),
+
+  const result = await runTransaction(db, async (transaction) => {
+    const [claimSnap, businessSnap] = await Promise.all([
+      transaction.get(claimRef),
+      transaction.get(businessRef),
+    ])
+
+    if (!claimSnap.exists()) {
+      const err = new Error('El reclamo ya no existe.')
+      err.code = 'claim-not-found'
+      throw err
+    }
+
+    const claimData = claimSnap.data()
+    if (claimData.businessId !== entry.id) {
+      const err = new Error('El reclamo no corresponde a esta ficha.')
+      err.code = 'claim-mismatch'
+      throw err
+    }
+
+    if (claimData.status !== 'pending') {
+      const err = new Error('Este reclamo ya fue procesado anteriormente.')
+      err.code = 'claim-already-processed'
+      throw err
+    }
+
+    const existingBusiness = businessSnap.exists() ? businessSnap.data() : null
+    if (existingBusiness?.ownerUid) {
+      const err = new Error(
+        'Otro reclamo ganó primero: esta ficha ya tiene un titular asignado.',
+      )
+      err.code = 'claim-conflict'
+      throw err
+    }
+
+    const preservedStatus = existingBusiness?.status || entry.status || 'published'
+
+    const { publicPayload } = buildBusinessPayloads(
+      {
+        name: existingBusiness?.name ?? entry.name,
+        category: existingBusiness?.category ?? entry.category,
+        description: existingBusiness?.description ?? entry.description,
+        address: existingBusiness?.address ?? entry.address,
+        hours: existingBusiness?.hours ?? entry.hours,
+        mapsStatus: existingBusiness?.mapsStatus ?? entry.mapsStatus,
+        mapsUrl: existingBusiness?.mapsUrl ?? entry.mapsUrl,
+        reviewUrl: existingBusiness?.reviewUrl ?? entry.reviewUrl,
+        latitude: existingBusiness?.latitude ?? entry.latitude,
+        longitude: existingBusiness?.longitude ?? entry.longitude,
+        contactConfirmed: existingBusiness?.contactConfirmed ?? entry.contactConfirmed,
+        phone: existingBusiness?.phone ?? entry.phone,
+        whatsapp: existingBusiness?.whatsapp ?? entry.whatsapp,
+        instagram: existingBusiness?.instagram ?? entry.instagram,
+        website: existingBusiness?.website ?? entry.website,
+        menuUrl: existingBusiness?.menuUrl ?? entry.menuUrl,
+        ownerUid: claimData.userId,
+      },
+      {
+        id: entry.id,
+        status: preservedStatus,
+        userUid: adminUid,
+      },
+    )
+
+    transaction.set(businessRef, {
+      ...publicPayload,
+      createdAt: existingBusiness?.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+
+    transaction.update(claimRef, {
+      status: 'approved',
+      reviewedBy: adminUid,
+      reviewedAt: serverTimestamp(),
+      reviewNote: String(reviewNote ?? '').trim().slice(0, 300),
+    })
+
+    return {
+      businessId: entry.id,
+      ownerUid: claimData.userId,
+    }
   })
 
-  return {
-    businessId: entry.id,
-    ownerUid: claim.userId,
-  }
+  return result
 }
 
 export async function rejectBusinessClaim({ claimId, adminUid, reviewNote = '' }) {

@@ -579,7 +579,13 @@ service cloud.firestore {
         );
     }
 
-    // 7. Explicit Default Deny for all other collections and subcollections
+    // 7. Business Reports (Server-created only via Admin SDK; admin-only read/resolve)
+    match /business_reports/{reportId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if false;
+    }
+
+    // 8. Explicit Default Deny for all other collections and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

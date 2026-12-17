@@ -6,6 +6,7 @@ import {
   Building2,
   Clock,
   ExternalLink,
+  Flag,
   Globe,
   LayoutList,
   Map as MapIcon,
@@ -28,6 +29,11 @@ import useAuth from '../../hooks/useAuth'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import { usePublicServices } from '../../hooks/usePublicServices'
 import { getUserBusinessClaim, submitBusinessClaim } from '../../services/claimService'
+import {
+  IS_PUBLIC_REPORTS_ENABLED,
+  REPORT_REASONS,
+  submitPublicBusinessReport,
+} from '../../services/reportService'
 import { normalizeSearchText } from '../../utils/searchUtils'
 import {
   buildPhoneHref,
@@ -60,6 +66,15 @@ function Services() {
   })
   const [claimSubmitting, setClaimSubmitting] = useState(false)
   const [claimFeedback, setClaimFeedback] = useState(null)
+
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportValues, setReportValues] = useState({
+    email: '',
+    reason: 'ownership_dispute',
+    message: '',
+  })
+  const [reportSubmitting, setReportSubmitting] = useState(false)
+  const [reportFeedback, setReportFeedback] = useState(null)
 
   useEffect(() => {
     let isMounted = true
@@ -121,6 +136,37 @@ function Services() {
       })
     } finally {
       setClaimSubmitting(false)
+    }
+  }
+
+  async function handleReportSubmit(event) {
+    event.preventDefault()
+    if (!service || reportSubmitting) return
+    setReportSubmitting(true)
+    setReportFeedback(null)
+    try {
+      const result = await submitPublicBusinessReport({
+        businessId: service.id,
+        businessName: service.name,
+        email: reportValues.email,
+        reason: reportValues.reason,
+        message: reportValues.message,
+      })
+      setReportOpen(false)
+      setReportValues({ email: '', reason: 'ownership_dispute', message: '' })
+      setReportFeedback({
+        variant: 'success',
+        message:
+          result?.message ||
+          'Te enviamos un enlace a tu correo para confirmar el reporte.',
+      })
+    } catch (err) {
+      setReportFeedback({
+        variant: 'error',
+        message: err?.message || 'No pudimos enviar el reporte.',
+      })
+    } finally {
+      setReportSubmitting(false)
     }
   }
 
@@ -340,6 +386,70 @@ function Services() {
                 )}
               </div>
             ) : null}
+
+            <div className={styles.claimBox}>
+              {reportFeedback ? <Alert variant={reportFeedback.variant}>{reportFeedback.message}</Alert> : null}
+
+              {!IS_PUBLIC_REPORTS_ENABLED ? (
+                <div className={styles.claimPrompt}>
+                  <span>¿Detectaste un error o conflicto con esta ficha?</span>
+                  <Button variant="ghost" disabled title="Requiere configurar el servicio de correo en el servidor">
+                    <Flag size={16} aria-hidden="true" /> Reportar un problema con esta ficha (desactivado)
+                  </Button>
+                </div>
+              ) : !reportOpen ? (
+                <div className={styles.claimPrompt}>
+                  <span>¿Detectaste un error o conflicto con esta ficha?</span>
+                  <Button variant="ghost" onClick={() => setReportOpen(true)}>
+                    <Flag size={16} aria-hidden="true" /> Reportar un problema con esta ficha
+                  </Button>
+                </div>
+              ) : (
+                <form className={styles.claimForm} onSubmit={handleReportSubmit}>
+                  <h3>Reportar un problema con {service.name}</h3>
+                  <FormField
+                    label="Tu correo electrónico (te enviaremos un enlace de confirmación) *"
+                    name="reportEmail"
+                    type="email"
+                    required
+                    value={reportValues.email}
+                    onChange={(e) => setReportValues((prev) => ({ ...prev, email: e.target.value }))}
+                    placeholder="tu@correo.com"
+                  />
+                  <FormField
+                    label="Motivo *"
+                    name="reportReason"
+                    type="select"
+                    value={reportValues.reason}
+                    onChange={(e) => setReportValues((prev) => ({ ...prev, reason: e.target.value }))}
+                    options={REPORT_REASONS}
+                  />
+                  <FormField
+                    label="Mensaje breve *"
+                    name="reportMessage"
+                    type="textarea"
+                    rows={3}
+                    required
+                    value={reportValues.message}
+                    onChange={(e) => setReportValues((prev) => ({ ...prev, message: e.target.value }))}
+                    placeholder="Explicanos brevemente qué deberíamos revisar."
+                  />
+                  <div className={styles.actions}>
+                    <Button type="submit" variant="primary" disabled={reportSubmitting}>
+                      {reportSubmitting ? 'Enviando…' : 'Enviar reporte'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setReportOpen(false)}
+                      disabled={reportSubmitting}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
           </article>
         ) : (
           <EmptyState

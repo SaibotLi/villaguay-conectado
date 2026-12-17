@@ -31,6 +31,11 @@ import {
   getAllClaimsForAdmin,
   rejectBusinessClaim,
 } from '../../services/claimService'
+import {
+  REPORT_REASONS,
+  getConfirmedReportsForAdmin,
+  resolveBusinessReport,
+} from '../../services/reportService'
 import { normalizeSearchText } from '../../utils/searchUtils'
 import {
   MAPS_STATUS_OPTIONS,
@@ -151,18 +156,25 @@ function AdminServices() {
   const [locatingGps, setLocatingGps] = useState(false)
   const [syncedEditorKey, setSyncedEditorKey] = useState('')
   const [claims, setClaims] = useState([])
+  const [reports, setReports] = useState([])
 
   useEffect(() => {
     let isMounted = true
-    async function loadClaims() {
+    async function loadAdminQueues() {
       try {
-        const list = await getAllClaimsForAdmin()
-        if (isMounted) setClaims(list)
+        const [claimsList, reportsList] = await Promise.all([
+          getAllClaimsForAdmin(),
+          getConfirmedReportsForAdmin().catch(() => []),
+        ])
+        if (isMounted) {
+          setClaims(claimsList)
+          setReports(reportsList)
+        }
       } catch {
         // Si aún no hay reclamos o falta permiso, no bloquea el panel.
       }
     }
-    loadClaims()
+    loadAdminQueues()
     return () => {
       isMounted = false
     }
@@ -213,10 +225,41 @@ function AdminServices() {
           item.id === claim.id ? { ...item, status: decision } : item,
         ),
       )
+    } catch (claimError) {
+      if (claimError?.code === 'claim-conflict' || claimError?.code === 'claim-already-processed') {
+        await reload()
+        getAllClaimsForAdmin().then(setClaims).catch(() => {})
+      }
+      setFeedback({
+        variant: 'error',
+        message: claimError?.message || 'No pudimos procesar el reclamo. Revisá permisos e intentá nuevamente.',
+      })
+    } finally {
+      lockRef.current = false
+      setBusyAction('')
+    }
+  }
+
+  async function handleResolveReport(report, nextStatus) {
+    if (lockRef.current || !user?.uid) return
+    lockRef.current = true
+    setBusyAction(`report:${report.id}`)
+    setFeedback(null)
+    try {
+      await resolveBusinessReport({
+        reportId: report.id,
+        adminUid: user.uid,
+        status: nextStatus,
+      })
+      setReports((prev) => prev.filter((item) => item.id !== report.id))
+      setFeedback({
+        variant: 'success',
+        message: `Reporte sobre "${report.businessName}" marcado como ${nextStatus === 'dismissed' ? 'desestimado' : 'resuelto'}.`,
+      })
     } catch {
       setFeedback({
         variant: 'error',
-        message: 'No pudimos procesar el reclamo. Revisá permisos e intentá nuevamente.',
+        message: 'No pudimos actualizar el estado del reporte.',
       })
     } finally {
       lockRef.current = false
@@ -638,6 +681,49 @@ function AdminServices() {
                 </div>
               </li>
             ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {reports.length > 0 ? (
+        <section className={styles.claimsPanel} aria-labelledby="confirmed-reports-heading">
+          <h2 id="confirmed-reports-heading">
+            Reportes confirmados por correo ({reports.length})
+          </h2>
+          <ul className={styles.claimsList}>
+            {reports.map((report) => {
+              const reasonLabel =
+                REPORT_REASONS.find((item) => item.id === report.reason)?.label || report.reason
+              return (
+                <li key={report.id} className={styles.claimCard}>
+                  <div className={styles.claimInfo}>
+                    <strong>
+                      #{report.businessId} · {report.businessName}
+                    </strong>
+                    <span>
+                      Motivo: {reasonLabel} · Correo: {report.email}
+                    </span>
+                    {report.message ? <span className={styles.claimMsg}>“{report.message}”</span> : null}
+                  </div>
+                  <div className={styles.claimActions}>
+                    <Button
+                      variant="primary"
+                      disabled={Boolean(busyAction)}
+                      onClick={() => handleResolveReport(report, 'resolved')}
+                    >
+                      Marcar resuelto
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      disabled={Boolean(busyAction)}
+                      onClick={() => handleResolveReport(report, 'dismissed')}
+                    >
+                      Desestimar
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </section>
       ) : null}
