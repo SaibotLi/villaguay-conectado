@@ -1,4 +1,5 @@
 import { EVENT_CATEGORIES } from '../../../utils/eventCategories'
+import { usePublicServices } from '../../../hooks/usePublicServices'
 import FormField from '../../ui/FormField/FormField'
 import Button from '../../ui/Button/Button'
 import Alert from '../../ui/Alert/Alert'
@@ -26,6 +27,19 @@ function EventForm({
   uploadStatusMessage = '',
   styles,
 }) {
+  const { services } = usePublicServices()
+  const businessOptions = [
+    { id: '', label: 'Sin comercio vinculado (opcional)' },
+    ...services.map((svc) => ({ id: svc.id, label: svc.name })),
+  ]
+
+  function handleBusinessChange(event) {
+    const nextId = event.target.value
+    const found = services.find((svc) => svc.id === nextId)
+    onChange({ target: { name: 'businessId', value: nextId } })
+    onChange({ target: { name: 'businessName', value: found?.name || '' } })
+  }
+
   return (
     <section className={styles.page}>
       <header className={styles.header}>
@@ -134,6 +148,16 @@ function EventForm({
               <p className={styles.scheduleHint}>Sin fecha límite, la actividad se repite indefinidamente. En la agenda se muestran las próximas fechas.</p>
             </>
           )}
+
+          <FormField
+            label="Comercio o espacio vinculado (opcional)"
+            name="businessId"
+            type="select"
+            value={formData.businessId || ''}
+            options={businessOptions}
+            onChange={handleBusinessChange}
+            disabled={isFormDisabled || isSubmitting}
+          />
 
           {/* Selector y vista previa de flyer opcional */}
           {onFileSelect ? (

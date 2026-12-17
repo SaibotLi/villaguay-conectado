@@ -11,6 +11,7 @@ const navigationItems = [
   { to: '/telefonos-utiles', label: 'Teléfonos útiles' },
   { to: '/sobre', label: 'Sobre nosotros' },
   { to: '/contacto', label: 'Contacto' },
+  { to: '/terminos', label: 'Términos y FAQ' },
 ]
 
 function Footer() {

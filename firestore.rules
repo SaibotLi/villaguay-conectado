@@ -189,6 +189,8 @@ service cloud.firestore {
           'recurrenceDays',
           'recurrenceUntil',
           'imageUrl',
+          'businessId',
+          'businessName',
           'status',
           'createdBy',
           'createdAt'
@@ -219,6 +221,8 @@ service cloud.firestore {
         ))
         && isOptionalBoundedString(data, 'recurrenceUntil', 20)
         && isOptionalBoundedString(data, 'imageUrl', 500)
+        && isOptionalBoundedString(data, 'businessId', 64)
+        && isOptionalBoundedString(data, 'businessName', 160)
         && data.status in ['pending', 'approved', 'rejected']
         && (!('createdBy' in data) || isBoundedString(data.createdBy, 1, 128))
         && (!('createdAt' in data) || data.createdAt is timestamp);
@@ -239,6 +243,8 @@ service cloud.firestore {
           'recurrenceDays',
           'recurrenceUntil',
           'imageUrl',
+          'businessId',
+          'businessName',
           'status',
           'createdBy',
           'createdAt'
@@ -585,7 +591,29 @@ service cloud.firestore {
       allow create: if false;
     }
 
-    // 8. Explicit Default Deny for all other collections and subcollections
+    // 8. Business Metrics (Public action counters; admin or verified owner read)
+    match /business_metrics/{businessId} {
+      allow read: if isAdmin()
+        || (
+          isAuthenticated()
+          && exists(/databases/$(database)/documents/businesses/$(businessId))
+          && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid
+        );
+      allow create, update: if request.resource.data.keys().hasOnly([
+        'views',
+        'whatsapp',
+        'phone',
+        'directions',
+        'review',
+        'instagram',
+        'menu',
+        'website',
+        'updatedAt'
+      ]);
+      allow delete: if isAdmin();
+    }
+
+    // 9. Explicit Default Deny for all other collections and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

@@ -33,6 +33,8 @@ function mapEventDocument(eventDocument) {
 		recurrenceDays: data.recurrenceDays || [],
 		recurrenceUntil: data.recurrenceUntil || '',
 		imageUrl: data.imageUrl,
+		businessId: data.businessId || '',
+		businessName: data.businessName || '',
 		status: data.status,
 		createdBy: data.createdBy,
 		createdAt: data.createdAt,
@@ -106,6 +108,8 @@ async function updateEvent(id, eventData) {
 		time: eventData.time,
 		...schedulePayload(eventData),
 		imageUrl: eventData.imageUrl?.trim() ?? '',
+		businessId: eventData.businessId?.trim() ?? '',
+		businessName: eventData.businessName?.trim() ?? '',
 	}
 
 	await updateDoc(eventRef, payload)
@@ -169,6 +173,8 @@ async function createEvent(eventData) {
 		time: eventData.time,
 		...schedulePayload(eventData),
 		imageUrl: eventData.imageUrl?.trim() ?? '',
+		businessId: eventData.businessId?.trim() ?? '',
+		businessName: eventData.businessName?.trim() ?? '',
 		status: 'pending',
 		createdBy: eventData.createdBy,
 		createdAt: serverTimestamp(),

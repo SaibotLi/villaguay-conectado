@@ -13,6 +13,7 @@ import {
   getUserClaims,
   updateOwnedBusiness,
 } from '../../services/claimService'
+import { getBusinessMetrics } from '../../services/metricsService'
 import { formatHoursInput } from '../../utils/serviceDirectory'
 import styles from './MyBusiness.module.css'
 
@@ -31,6 +32,7 @@ function MyBusiness() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState(null)
+  const [metrics, setMetrics] = useState(null)
   const [formValues, setFormValues] = useState({
     description: '',
     hoursText: '',
@@ -62,6 +64,7 @@ function MyBusiness() {
         if (ownedList.length > 0) {
           const first = ownedList[0]
           setSelectedId(first.id)
+          getBusinessMetrics(first.id).then((m) => { if (isMounted) setMetrics(m) })
           setFormValues({
             description: first.description || '',
             hoursText: formatHoursInput(first.hours),
@@ -98,6 +101,7 @@ function MyBusiness() {
     setFeedback(null)
     const found = businesses.find((item) => item.id === nextId)
     if (found) {
+      getBusinessMetrics(found.id).then(setMetrics)
       setFormValues({
         description: found.description || '',
         hoursText: formatHoursInput(found.hours),
@@ -309,6 +313,18 @@ function MyBusiness() {
               </Button>
             </div>
           </form>
+
+          {metrics ? (
+            <div className={styles.claimsSection}>
+              <h3>Métricas de tu ficha</h3>
+              <p className={styles.claimMeta}>
+                Vistas: <strong>{metrics.views}</strong> · WhatsApp: <strong>{metrics.whatsapp}</strong> ·
+                Llamadas: <strong>{metrics.phone}</strong> · Cómo llegar: <strong>{metrics.directions}</strong> ·
+                Aperturas de reseña: <strong>{metrics.review}</strong> · Instagram: <strong>{metrics.instagram}</strong> ·
+                Carta: <strong>{metrics.menu}</strong> · Web: <strong>{metrics.website}</strong>
+              </p>
+            </div>
+          ) : null}
         </div>
       )}
 

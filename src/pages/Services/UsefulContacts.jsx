@@ -5,6 +5,7 @@ import styles from './Services.module.css'
 const emergencies = [
   ['Bomberos', '100'],
   ['Policía', '101'],
+  ['Defensa Civil', '103'],
   ['Emergencias médicas · Hospital Santa Rosa', '107'],
 ]
 
@@ -22,26 +23,39 @@ const municipal = [
 function UsefulContacts() {
   useDocumentTitle('Teléfonos útiles')
   const groups = [
-    { name: 'Emergencias', contacts: emergencies, prefix: '', source: 'https://www.villaguay.gob.ar/contacto/' },
-    { name: 'Municipalidad', contacts: municipal, prefix: '03455-', source: 'https://www.villaguay.gob.ar/app/telefonos-municipales' },
+    { name: 'Emergencias', contacts: emergencies, prefix: '' },
+    { name: 'Municipalidad', contacts: municipal, prefix: '03455-' },
   ]
 
   return (
     <section className={styles.page}>
-      <h1>Teléfonos útiles de Villaguay</h1>
-      {groups.map(({ name, contacts, prefix, source }) => (
+      <header className={styles.pageHeader}>
+        <div>
+          <h1>Teléfonos útiles de Villaguay</h1>
+          <p>Números de emergencia y dependencias municipales para llamar en un toque.</p>
+        </div>
+      </header>
+
+      {groups.map(({ name, contacts, prefix }) => (
         <section className={styles.detail} key={name}>
           <h2>{name}</h2>
-          <ul className={styles.hours}>
-            {contacts.map(([label, number]) => (
-              <li key={label}>
-                <a className={styles.back} href={`tel:${prefix.replace('-', '')}${number}`}>
-                  <Phone size={16} aria-hidden="true" /> {label} · {prefix}{number}
-                </a>
-              </li>
-            ))}
+          <ul className={styles.contactList}>
+            {contacts.map(([label, number]) => {
+              const displayNumber = `${prefix}${number}`
+              const telHref = `tel:${prefix.replace('-', '')}${number}`
+              return (
+                <li key={label} className={styles.contactRow}>
+                  <div className={styles.contactInfo}>
+                    <strong>{label}</strong>
+                    <span className={styles.contactNumber}>{displayNumber}</span>
+                  </div>
+                  <a className={styles.callButton} href={telHref}>
+                    <Phone size={15} aria-hidden="true" /> Llamar
+                  </a>
+                </li>
+              )
+            })}
           </ul>
-          <a href={source} target="_blank" rel="noreferrer">Fuente municipal</a>
         </section>
       ))}
     </section>

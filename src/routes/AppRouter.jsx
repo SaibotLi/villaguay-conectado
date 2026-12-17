@@ -19,6 +19,7 @@ import UsefulContacts from '../pages/Services/UsefulContacts'
 const Services = lazy(() => import('../pages/Services/Services'))
 const AdminServices = lazy(() => import('../pages/AdminServices/AdminServices'))
 const MyBusiness = lazy(() => import('../pages/MyBusiness/MyBusiness'))
+const Terms = lazy(() => import('../pages/Terms/Terms'))
 
 function AppRouter() {
 	return (
@@ -35,6 +36,14 @@ function AppRouter() {
 					<Route path="register" element={<Register />} />
 					<Route path="sobre" element={<About />} />
 					<Route path="contacto" element={<Contact />} />
+					<Route
+						path="terminos"
+						element={(
+							<Suspense fallback={<p role="status">Cargando términos…</p>}>
+								<Terms />
+							</Suspense>
+						)}
+					/>
 					<Route
 						path="mis-intereses"
 						element={(

@@ -184,6 +184,13 @@ function EventDetail() {
               <Icon icon={MapPin} size={16} />
               <span>{event.location}</span>
             </p>
+            {event.businessId ? (
+              <p className={styles.meta}>
+                <Link to={`/servicios/${encodeURIComponent(event.businessId)}`}>
+                  Ver ficha de {event.businessName || 'este comercio'} en Servicios
+                </Link>
+              </p>
+            ) : null}
           </div>
 
           <p className={styles.description}>{event.description}</p>

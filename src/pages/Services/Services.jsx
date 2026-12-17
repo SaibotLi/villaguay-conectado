@@ -27,8 +27,10 @@ import EmptyState from '../../components/ui/EmptyState/EmptyState'
 import FormField from '../../components/ui/FormField/FormField'
 import useAuth from '../../hooks/useAuth'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
+import { useEvents } from '../../hooks/useEvents'
 import { usePublicServices } from '../../hooks/usePublicServices'
 import { getUserBusinessClaim, submitBusinessClaim } from '../../services/claimService'
+import { trackServiceAction } from '../../services/metricsService'
 import {
   IS_PUBLIC_REPORTS_ENABLED,
   REPORT_REASONS,
@@ -49,6 +51,7 @@ function Services() {
   const [params, setParams] = useSearchParams()
   const { user } = useAuth()
   const { services, categories } = usePublicServices()
+  const { events } = useEvents()
   const isAdmin = user?.role === 'admin'
 
   const service = id ? services.find((entry) => entry.id === id) : null
@@ -97,6 +100,12 @@ function Services() {
   }, [id, user?.uid])
 
   useDocumentTitle(id ? service?.name || 'Servicio no encontrado' : 'Servicios')
+
+  useEffect(() => {
+    if (id && service?.id) {
+      trackServiceAction(service.id, 'views')
+    }
+  }, [id, service?.id])
 
   function updateFilters(changes, replace = true) {
     const next = new URLSearchParams(params)
@@ -239,13 +248,25 @@ function Services() {
 
             <div className={styles.actions}>
               {whatsappHref ? (
-                <Button as="a" href={whatsappHref} target="_blank" rel="noreferrer" variant="primary">
+                <Button
+                  as="a"
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="primary"
+                  onClick={() => trackServiceAction(service.id, 'whatsapp')}
+                >
                   <MessageCircle size={16} aria-hidden="true" /> WhatsApp
                 </Button>
               ) : null}
 
               {phoneHref ? (
-                <Button as="a" href={phoneHref} variant={whatsappHref ? 'secondary' : 'primary'}>
+                <Button
+                  as="a"
+                  href={phoneHref}
+                  variant={whatsappHref ? 'secondary' : 'primary'}
+                  onClick={() => trackServiceAction(service.id, 'phone')}
+                >
                   <Phone size={16} aria-hidden="true" /> Llamar · {service.phone}
                 </Button>
               ) : null}
@@ -257,6 +278,7 @@ function Services() {
                   target="_blank"
                   rel="noreferrer"
                   variant={whatsappHref || phoneHref ? 'secondary' : 'primary'}
+                  onClick={() => trackServiceAction(service.id, 'directions')}
                 >
                   <Navigation size={16} aria-hidden="true" />
                   {service.mapsStatus === 'search' ? 'Buscar en Maps' : 'Cómo llegar'}
@@ -264,25 +286,53 @@ function Services() {
               ) : null}
 
               {service.reviewUrl ? (
-                <Button as="a" variant="secondary" href={service.reviewUrl} target="_blank" rel="noreferrer">
+                <Button
+                  as="a"
+                  variant="secondary"
+                  href={service.reviewUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackServiceAction(service.id, 'review')}
+                >
                   <Star size={16} aria-hidden="true" /> Dejar una reseña
                 </Button>
               ) : null}
 
               {instagramUrl ? (
-                <Button as="a" variant="secondary" href={instagramUrl} target="_blank" rel="noreferrer">
+                <Button
+                  as="a"
+                  variant="secondary"
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackServiceAction(service.id, 'instagram')}
+                >
                   <AtSign size={16} aria-hidden="true" /> Instagram ({formatInstagramLabel(instagramUrl)})
                 </Button>
               ) : null}
 
               {menuUrl ? (
-                <Button as="a" variant="secondary" href={menuUrl} target="_blank" rel="noreferrer">
+                <Button
+                  as="a"
+                  variant="secondary"
+                  href={menuUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackServiceAction(service.id, 'menu')}
+                >
                   <UtensilsCrossed size={16} aria-hidden="true" /> Ver carta
                 </Button>
               ) : null}
 
               {websiteUrl ? (
-                <Button as="a" variant="secondary" href={websiteUrl} target="_blank" rel="noreferrer">
+                <Button
+                  as="a"
+                  variant="secondary"
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => trackServiceAction(service.id, 'website')}
+                >
                   <Globe size={16} aria-hidden="true" /> Sitio web <ExternalLink size={14} aria-hidden="true" />
                 </Button>
               ) : null}
@@ -297,6 +347,25 @@ function Services() {
             {service.mapsStatus === 'listed' ? (
               <p className={styles.note}>El negocio figura en Google Maps.</p>
             ) : null}
+
+            {(() => {
+              const linkedEvents = events.filter((item) => item.businessId === service.id)
+              if (linkedEvents.length === 0) return null
+              return (
+                <div className={styles.hoursBlock}>
+                  <h2>Próximos eventos vinculados</h2>
+                  <ul className={styles.hours}>
+                    {linkedEvents.map((ev) => (
+                      <li key={ev.id}>
+                        <Link to={`/eventos/${encodeURIComponent(ev.id)}`}>
+                          {ev.title} · {ev.date} {ev.time}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            })()}
 
             {!service.ownerUid ? (
               <div className={styles.claimBox}>
