@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import baseCatalog from '../data/services.json'
 import {
+  deleteBusinessRecord,
   getAdminBusinessRecords,
   saveBusinessRecord,
   updateBusinessStatus,

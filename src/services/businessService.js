@@ -219,9 +219,34 @@ async function updateBusinessStatus({ entry, status, userUid }) {
   })
 }
 
+async function deleteBusinessRecord(id) {
+  const cleanId = String(id ?? '').trim()
+  if (!cleanId) return
+
+  if (import.meta.env.DEV && import.meta.env.VITE_DEV_ADMIN_SANDBOX === 'true') {
+    assertSandboxAdmin()
+    const publicMap = readSandboxMap(SANDBOX_PUBLIC_KEY)
+    delete publicMap[cleanId]
+    writeSandboxMap(SANDBOX_PUBLIC_KEY, publicMap)
+
+    const privateMap = readSandboxMap(SANDBOX_PRIVATE_KEY)
+    delete privateMap[cleanId]
+    writeSandboxMap(SANDBOX_PRIVATE_KEY, privateMap)
+    return
+  }
+
+  await deleteDoc(doc(db, BUSINESSES_COLLECTION, cleanId))
+  try {
+    await deleteDoc(doc(db, BUSINESSES_PRIVATE_COLLECTION, cleanId))
+  } catch {
+    // Si no existía documento privado, no bloquea la eliminación.
+  }
+}
+
 export {
   getPublicBusinessOverrides,
   getAdminBusinessRecords,
   saveBusinessRecord,
   updateBusinessStatus,
+  deleteBusinessRecord,
 }

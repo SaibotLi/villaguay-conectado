@@ -15,6 +15,7 @@ import {
   Search,
   ShieldCheck,
   Store,
+  Trash2,
   X,
 } from 'lucide-react'
 import Alert from '../../components/ui/Alert/Alert'
@@ -136,6 +137,7 @@ function AdminServices() {
     reload,
     saveService,
     changeServiceStatus,
+    deleteService,
   } = useAdminServices()
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -240,6 +242,38 @@ function AdminServices() {
     }
   }
 
+  async function handleDeleteService(entry) {
+    if (lockRef.current || entry.inBaseCatalog) return
+    if (
+      !window.confirm(
+        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return
+    }
+    lockRef.current = true
+    setBusyAction(`${entry.id}:delete`)
+    setFeedback(null)
+    try {
+      await deleteService(entry.id)
+      if (editingIdParam === entry.id) {
+        closeEditor()
+      }
+      setFeedback({
+        variant: 'success',
+        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
+      })
+    } catch {
+      setFeedback({
+        variant: 'error',
+        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
+      })
+    } finally {
+      lockRef.current = false
+      setBusyAction('')
+    }
+  }
+
   async function handleResolveReport(report, nextStatus) {
     if (lockRef.current || !user?.uid) return
     lockRef.current = true
@@ -260,6 +294,38 @@ function AdminServices() {
       setFeedback({
         variant: 'error',
         message: 'No pudimos actualizar el estado del reporte.',
+      })
+    } finally {
+      lockRef.current = false
+      setBusyAction('')
+    }
+  }
+
+  async function handleDeleteService(entry) {
+    if (lockRef.current || entry.inBaseCatalog) return
+    if (
+      !window.confirm(
+        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return
+    }
+    lockRef.current = true
+    setBusyAction(`${entry.id}:delete`)
+    setFeedback(null)
+    try {
+      await deleteService(entry.id)
+      if (editingIdParam === entry.id) {
+        closeEditor()
+      }
+      setFeedback({
+        variant: 'success',
+        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
+      })
+    } catch {
+      setFeedback({
+        variant: 'error',
+        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
       })
     } finally {
       lockRef.current = false
@@ -554,6 +620,38 @@ function AdminServices() {
     }
   }
 
+  async function handleDeleteService(entry) {
+    if (lockRef.current || entry.inBaseCatalog) return
+    if (
+      !window.confirm(
+        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return
+    }
+    lockRef.current = true
+    setBusyAction(`${entry.id}:delete`)
+    setFeedback(null)
+    try {
+      await deleteService(entry.id)
+      if (editingIdParam === entry.id) {
+        closeEditor()
+      }
+      setFeedback({
+        variant: 'success',
+        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
+      })
+    } catch {
+      setFeedback({
+        variant: 'error',
+        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
+      })
+    } finally {
+      lockRef.current = false
+      setBusyAction('')
+    }
+  }
+
   async function handleQuickStatusChange(entry, nextStatus) {
     if (lockRef.current) return
     if (
@@ -591,6 +689,38 @@ function AdminServices() {
           statusError?.code === 'permission-denied'
             ? 'Firestore rechazó la escritura (permission-denied). Verificá rol admin y publicación de firestore.rules.'
             : 'No pudimos actualizar el estado de la ficha.',
+      })
+    } finally {
+      lockRef.current = false
+      setBusyAction('')
+    }
+  }
+
+  async function handleDeleteService(entry) {
+    if (lockRef.current || entry.inBaseCatalog) return
+    if (
+      !window.confirm(
+        `¿Eliminar definitivamente "${entry.name}" (#${entry.id}) de Firestore? Esta acción no se puede deshacer.`,
+      )
+    ) {
+      return
+    }
+    lockRef.current = true
+    setBusyAction(`${entry.id}:delete`)
+    setFeedback(null)
+    try {
+      await deleteService(entry.id)
+      if (editingIdParam === entry.id) {
+        closeEditor()
+      }
+      setFeedback({
+        variant: 'success',
+        message: `"${entry.name}" (#${entry.id}) fue eliminada definitivamente.`,
+      })
+    } catch {
+      setFeedback({
+        variant: 'error',
+        message: 'No pudimos eliminar la ficha. Verificá permisos e intentá nuevamente.',
       })
     } finally {
       lockRef.current = false
@@ -1152,6 +1282,18 @@ function AdminServices() {
                   </Button>
                 ) : null}
 
+                {editorMode === 'edit' && editingEntry && !editingEntry.inBaseCatalog ? (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => handleDeleteService(editingEntry)}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    {busyAction === `${editingEntry.id}:delete` ? 'Eliminando…' : 'Eliminar definitiva'}
+                  </Button>
+                ) : null}
+
                 <Button
                   type="button"
                   variant="ghost"
@@ -1347,6 +1489,17 @@ function AdminServices() {
                         {isRowBusy ? 'Publicando…' : entry.status === 'draft' ? 'Verificar y publicar' : 'Publicar'}
                       </Button>
                     )}
+
+                    {!entry.inBaseCatalog ? (
+                      <Button
+                        variant="danger"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => handleDeleteService(entry)}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        {busyAction === `${entry.id}:delete` ? 'Eliminando…' : 'Eliminar'}
+                      </Button>
+                    ) : null}
                   </div>
                 </li>
               )
