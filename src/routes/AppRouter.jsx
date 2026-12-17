@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import MainLayout from '../layouts/MainLayout'
 import Home from '../pages/Home/Home'
 import Events from '../pages/Events/Events'
@@ -13,6 +14,9 @@ import Admin from '../pages/Admin/Admin'
 import MyInterests from '../pages/MyInterests/MyInterests'
 import NotFound from '../pages/NotFound/NotFound'
 import ProtectedRoute from '../components/ProtectedRoute/ProtectedRoute'
+import UsefulContacts from '../pages/Services/UsefulContacts'
+
+const Services = lazy(() => import('../pages/Services/Services'))
 
 function AppRouter() {
 	return (
@@ -22,6 +26,8 @@ function AppRouter() {
 					<Route index element={<Home />} />
 					<Route path="eventos" element={<Events />} />
 					<Route path="eventos/:id" element={<EventDetail />} />
+				<Route path="servicios/:id?" element={<Suspense fallback={<p role="status">Cargando servicios…</p>}><Services /></Suspense>} />
+				<Route path="telefonos-utiles" element={<UsefulContacts />} />
 					<Route path="proponer-evento" element={<CreateEvent />} />
 					<Route path="login" element={<Login />} />
 					<Route path="register" element={<Register />} />

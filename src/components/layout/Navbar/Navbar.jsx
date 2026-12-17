@@ -11,6 +11,7 @@ import styles from './Navbar.module.css'
 const baseNavItems = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/eventos', label: 'Eventos' },
+  { to: '/servicios', label: 'Servicios' },
   { to: '/sobre', label: 'Sobre' },
   { to: '/contacto', label: 'Contacto' },
 ]

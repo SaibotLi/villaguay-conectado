@@ -7,6 +7,8 @@ import styles from './Footer.module.css'
 const navigationItems = [
   { to: '/', label: 'Inicio' },
   { to: '/eventos', label: 'Eventos' },
+  { to: '/servicios', label: 'Servicios' },
+  { to: '/telefonos-utiles', label: 'Teléfonos útiles' },
   { to: '/sobre', label: 'Sobre nosotros' },
   { to: '/contacto', label: 'Contacto' },
 ]

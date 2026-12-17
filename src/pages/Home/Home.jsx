@@ -33,20 +33,29 @@ function Home() {
           <p className={styles.heroEyebrow}>La agenda comunitaria de la ciudad</p>
           <h1 className={styles.heroTitle}>VillaguayConectado</h1>
           <p className={styles.heroSubtitle}>
-            Descubrí todos los eventos de la ciudad en un solo lugar.
+            Descubrí eventos, comercios y servicios de Villaguay.
           </p>
           <div className={styles.heroActions}>
             <Button as={Link} to="/eventos" variant="primary" className={styles.heroButton}>
               Ver eventos
             </Button>
-            <Button as={Link} to="/proponer-evento" variant="secondary" className={styles.heroButton}>
-              Proponer evento
+            <Button as={Link} to="/servicios" variant="secondary" className={styles.heroButton}>
+              Ver servicios
             </Button>
           </div>
         </div>
       </section>
 
-      {/* SECCIÓN 2 — ASÍ FUNCIONA VILLAGUAYCONECTADO */}
+      <nav className={styles.heroActions} aria-label="Accesos útiles">
+        <Button as="a" href="https://farmaciasdeturnovillaguay.com/" variant="secondary">
+          Farmacia de turno
+        </Button>
+        <Button as={Link} to="/telefonos-utiles" variant="secondary">
+          Teléfonos útiles
+        </Button>
+      </nav>
+
+      {/* SECCIÓN 2 - ASÍ FUNCIONA VILLAGUAYCONECTADO */}
       <section className={styles.howItWorks} aria-labelledby="how-it-works-heading">
         <div className={styles.sectionHeader}>
           <p className={styles.eyebrow}>Todo en un mismo lugar</p>
