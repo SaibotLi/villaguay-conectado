@@ -105,6 +105,16 @@ function useAdminServices() {
     [applySavedResult],
   )
 
+  const deleteService = useCallback(async (id) => {
+    await deleteBusinessRecord(id)
+    setFirestoreDocs((previous) => previous.filter((docItem) => String(docItem.id) !== String(id)))
+    setPrivateDocsById((previous) => {
+      const next = { ...previous }
+      delete next[id]
+      return next
+    })
+  }, [])
+
   return {
     entries,
     categories,
@@ -114,6 +124,7 @@ function useAdminServices() {
     reload,
     saveService,
     changeServiceStatus,
+    deleteService,
   }
 }
 
