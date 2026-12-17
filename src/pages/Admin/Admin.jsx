@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ClipboardList, CheckCircle, Search, Plus, Store } from 'lucide-react'
+import { ClipboardList, CheckCircle, Search, Plus, Store, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import styles from './Admin.module.css'
@@ -26,7 +26,30 @@ function Admin() {
   const events = pending ? pendingEvents : approvedEvents
   const loading = pending ? pendingLoading : approvedLoading
   const error = pending ? pendingError : approvedError
+  const demoEvents = useMemo(
+    () => approvedEvents.filter(event => /^\s*\[DEMO\]/i.test(event.title || '')),
+    [approvedEvents],
+  )
   const filtered = useMemo(() => events.filter(event => matchesSearchQuery(event, query)), [events, query])
+
+  async function handleDeleteAllDemo() {
+    if (lock.current || !demoEvents.length) return
+    if (!window.confirm(`¿Eliminar los ${demoEvents.length} eventos [DEMO] publicados? Esta acción no se puede deshacer.`)) return
+    lock.current = true
+    setBusy('demo-cleanup')
+    setFeedback(null)
+    try {
+      for (const demo of demoEvents) {
+        await deleteApprovedEvent(demo.id)
+      }
+      setFeedback({ variant: 'success', message: `Se eliminaron ${demoEvents.length} eventos [DEMO] de la agenda.` })
+    } catch {
+      setFeedback({ variant: 'error', message: 'No pudimos eliminar todos los eventos [DEMO]. Intentá nuevamente.' })
+    } finally {
+      lock.current = false
+      setBusy('')
+    }
+  }
 
   async function perform(event, action) {
     if (lock.current || pendingLoading || approvedLoading) return
@@ -77,6 +100,12 @@ function Admin() {
             <button type="button" aria-pressed={pending} onClick={() => setView('pending')}>Pendientes ({pendingEvents.length})</button>
             <button type="button" aria-pressed={!pending} onClick={() => setView('approved')}>Publicados ({approvedEvents.length})</button>
           </div>
+          {!pending && demoEvents.length > 0 && (
+            <Button variant="danger" disabled={Boolean(busy)} onClick={handleDeleteAllDemo}>
+              <Icon icon={Trash2} size={16} />
+              {busy === 'demo-cleanup' ? 'Eliminando [DEMO]…' : `Eliminar ${demoEvents.length} [DEMO]`}
+            </Button>
+          )}
           <label className={styles.search}><Icon icon={Search} size={18} /><input aria-label="Buscar propuestas o eventos" type="search" placeholder="Buscar por título o lugar…" value={query} onChange={e => setQuery(e.target.value)} /></label>
         </div>
         <h2 className={styles.sectionTitle}>{pending ? 'Propuestas por revisar' : 'Eventos publicados'}</h2>

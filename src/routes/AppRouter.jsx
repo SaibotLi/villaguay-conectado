@@ -18,6 +18,7 @@ import UsefulContacts from '../pages/Services/UsefulContacts'
 
 const Services = lazy(() => import('../pages/Services/Services'))
 const AdminServices = lazy(() => import('../pages/AdminServices/AdminServices'))
+const MyBusiness = lazy(() => import('../pages/MyBusiness/MyBusiness'))
 
 function AppRouter() {
 	return (
@@ -39,6 +40,16 @@ function AppRouter() {
 						element={(
 							<ProtectedRoute>
 								<MyInterests />
+							</ProtectedRoute>
+						)}
+					/>
+					<Route
+						path="mi-negocio"
+						element={(
+							<ProtectedRoute>
+								<Suspense fallback={<p role="status">Cargando mi negocio…</p>}>
+									<MyBusiness />
+								</Suspense>
 							</ProtectedRoute>
 						)}
 					/>

@@ -79,6 +79,23 @@ rules_version = '2';
 //      - updatedBy: string (required, == request.auth.uid)
 //      - updatedAt: timestamp (required, == request.time)
 //
+// 6. Collection: business_claims/{claimId}
+//    Document ID: Composite key "${businessId}_${userId}" (claimId == businessId + '_' + request.auth.uid)
+//    Fields:
+//      - businessId: string (required, immutable, 1..64 chars)
+//      - businessName: string (required, immutable, 1..160 chars)
+//      - userId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//      - userEmail: string (required, immutable, 0..254 chars) - Claimant PII
+//      - userName: string (required, immutable, 0..120 chars)
+//      - relationship: string (required, immutable, 'titular' | 'encargado' | 'autorizado')
+//      - contactPhone: string (required, immutable, 1..60 chars) - Claimant PII
+//      - message: string (required, immutable, 0..600 chars)
+//      - status: string (required, 'pending' | 'approved' | 'rejected'; 'pending' on create, 'approved' | 'rejected' on admin update)
+//      - createdAt: timestamp (required, immutable, == request.time on create)
+//      - reviewedBy: string (required, 0..128 chars; '' on create, == request.auth.uid on admin update)
+//      - reviewedAt: timestamp (optional, absent on create, == request.time on admin update)
+//      - reviewNote: string (required, 0..300 chars; '' on create)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -364,6 +381,75 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidBusinessClaim(data) {
+      return hasOnlyAllowedFields([
+          'businessId',
+          'businessName',
+          'userId',
+          'userEmail',
+          'userName',
+          'relationship',
+          'contactPhone',
+          'message',
+          'status',
+          'createdAt',
+          'reviewedBy',
+          'reviewedAt',
+          'reviewNote'
+        ])
+        && hasRequiredFields([
+          'businessId',
+          'businessName',
+          'userId',
+          'userEmail',
+          'userName',
+          'relationship',
+          'contactPhone',
+          'message',
+          'status',
+          'createdAt',
+          'reviewedBy',
+          'reviewNote'
+        ])
+        && isBoundedString(data.businessId, 1, 64)
+        && isBoundedString(data.businessName, 1, 160)
+        && isBoundedString(data.userId, 1, 128)
+        && isBoundedString(data.userEmail, 0, 254)
+        && isBoundedString(data.userName, 0, 120)
+        && data.relationship in ['titular', 'encargado', 'autorizado']
+        && isBoundedString(data.contactPhone, 1, 60)
+        && isBoundedString(data.message, 0, 600)
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.createdAt is timestamp
+        && isBoundedString(data.reviewedBy, 0, 128)
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && isBoundedString(data.reviewNote, 0, 300);
+    }
+
+    function isValidBusinessClaimCreate(data, claimId) {
+      return isValidBusinessClaim(data)
+        && hasOnlyAllowedFields([
+          'businessId',
+          'businessName',
+          'userId',
+          'userEmail',
+          'userName',
+          'relationship',
+          'contactPhone',
+          'message',
+          'status',
+          'createdAt',
+          'reviewedBy',
+          'reviewNote'
+        ])
+        && data.userId == request.auth.uid
+        && claimId == (data.businessId + '_' + request.auth.uid)
+        && data.status == 'pending'
+        && data.createdAt == request.time
+        && data.reviewedBy == ''
+        && data.reviewNote == '';
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -417,17 +503,39 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // 4. Services Directory Public Overrides, Additions & Tombstones (Admin-authored only)
+    // 4. Services Directory Public Overrides, Additions & Tombstones (Admin + verified owner updates)
     match /businesses/{businessId} {
-      allow read: if resource.data.status in ['published', 'retired'] || isAdmin();
+      allow read: if resource.data.status in ['published', 'retired']
+        || isAdmin()
+        || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
 
       allow create: if isAdmin()
         && isValidBusiness(request.resource.data)
         && isBusinessCreatedAtValidOnCreate(request.resource.data);
 
-      allow update: if isAdmin()
-        && isValidBusiness(request.resource.data)
-        && isBusinessCreatedAtValidOnUpdate(request.resource.data);
+      allow update: if (
+          isAdmin()
+          && isValidBusiness(request.resource.data)
+          && isBusinessCreatedAtValidOnUpdate(request.resource.data)
+        ) || (
+          isAuthenticated()
+          && resource.data.ownerUid is string
+          && resource.data.ownerUid != ''
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'description',
+            'hours',
+            'contactConfirmed',
+            'phone',
+            'whatsapp',
+            'instagram',
+            'website',
+            'menuUrl',
+            'updatedBy',
+            'updatedAt'
+          ])
+          && isValidBusiness(request.resource.data)
+        );
 
       allow delete: if isAdmin();
     }
@@ -442,7 +550,36 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 6. Explicit Default Deny for all other collections and subcollections
+    // 6. Business Ownership Claims (Owner creates/reads/deletes non-approved; admin reviews)
+    match /business_claims/{claimId} {
+      allow read: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isAuthenticated()
+        && isValidBusinessClaimCreate(request.resource.data, claimId);
+
+      allow update: if isAdmin()
+        && isValidBusinessClaim(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'reviewedBy',
+          'reviewedAt',
+          'reviewNote'
+        ])
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && isBoundedString(request.resource.data.reviewNote, 0, 300);
+
+      allow delete: if isAdmin()
+        || (
+          isAuthenticated()
+          && resource.data.userId == request.auth.uid
+          && resource.data.status != 'approved'
+        );
+    }
+
+    // 7. Explicit Default Deny for all other collections and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

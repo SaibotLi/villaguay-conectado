@@ -1,23 +1,33 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   AtSign,
+  Building2,
   Clock,
   ExternalLink,
   Globe,
+  LayoutList,
+  Map as MapIcon,
   MapPin,
   MessageCircle,
+  Navigation,
   Pencil,
   Phone,
   Settings,
+  ShieldCheck,
   Star,
   UtensilsCrossed,
 } from 'lucide-react'
+import ServicesMap from '../../components/services/ServicesMap'
+import Alert from '../../components/ui/Alert/Alert'
 import Button from '../../components/ui/Button/Button'
 import EmptyState from '../../components/ui/EmptyState/EmptyState'
+import FormField from '../../components/ui/FormField/FormField'
 import useAuth from '../../hooks/useAuth'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import { usePublicServices } from '../../hooks/usePublicServices'
+import { getUserBusinessClaim, submitBusinessClaim } from '../../services/claimService'
 import { normalizeSearchText } from '../../utils/searchUtils'
 import {
   buildPhoneHref,
@@ -38,7 +48,38 @@ function Services() {
   const service = id ? services.find((entry) => entry.id === id) : null
   const query = params.get('q') || ''
   const category = categories.includes(params.get('rubro')) ? params.get('rubro') : ''
+  const viewMode = params.get('vista') === 'mapa' ? 'map' : 'list'
   const listUrl = `/servicios${params.size ? `?${params.toString()}` : ''}`
+
+  const [claimOpen, setClaimOpen] = useState(false)
+  const [existingClaim, setExistingClaim] = useState(null)
+  const [claimValues, setClaimValues] = useState({
+    relationship: 'titular',
+    contactPhone: '',
+    message: '',
+  })
+  const [claimSubmitting, setClaimSubmitting] = useState(false)
+  const [claimFeedback, setClaimFeedback] = useState(null)
+
+  useEffect(() => {
+    let isMounted = true
+    async function loadClaim() {
+      if (!id || !user?.uid) {
+        if (isMounted) setExistingClaim(null)
+        return
+      }
+      try {
+        const found = await getUserBusinessClaim(id, user.uid)
+        if (isMounted) setExistingClaim(found)
+      } catch {
+        // Ignora errores transitorios al consultar reclamo previo.
+      }
+    }
+    loadClaim()
+    return () => {
+      isMounted = false
+    }
+  }, [id, user?.uid])
 
   useDocumentTitle(id ? service?.name || 'Servicio no encontrado' : 'Servicios')
 
@@ -51,12 +92,45 @@ function Services() {
     setParams(next, { replace })
   }
 
+  async function handleClaimSubmit(event) {
+    event.preventDefault()
+    if (!service || !user?.uid || claimSubmitting) return
+    setClaimSubmitting(true)
+    setClaimFeedback(null)
+    try {
+      const created = await submitBusinessClaim({
+        businessId: service.id,
+        businessName: service.name,
+        userId: user.uid,
+        userEmail: user.email || '',
+        userName: user.displayName || '',
+        relationship: claimValues.relationship,
+        contactPhone: claimValues.contactPhone,
+        message: claimValues.message,
+      })
+      setExistingClaim(created)
+      setClaimOpen(false)
+      setClaimFeedback({
+        variant: 'success',
+        message: 'Solicitud enviada. Un administrador verificará tu titularidad y te habilitará la gestión.',
+      })
+    } catch (err) {
+      setClaimFeedback({
+        variant: 'error',
+        message: err?.message || 'No pudimos enviar el reclamo. Intentá nuevamente.',
+      })
+    } finally {
+      setClaimSubmitting(false)
+    }
+  }
+
   if (id) {
     const phoneHref = service?.contactConfirmed ? buildPhoneHref(service.phone) : ''
     const whatsappHref = service?.contactConfirmed ? buildWhatsappHref(service.whatsapp) : ''
     const instagramUrl = service?.contactConfirmed ? service.instagram : ''
     const menuUrl = service?.contactConfirmed ? service.menuUrl : ''
     const websiteUrl = service?.contactConfirmed ? service.website : ''
+    const isOwner = Boolean(user?.uid && service?.ownerUid && service.ownerUid === user.uid)
 
     return (
       <section className={styles.page}>
@@ -64,15 +138,22 @@ function Services() {
           <Link to={listUrl} className={styles.back}>
             <ArrowLeft size={18} aria-hidden="true" /> Volver a Servicios
           </Link>
-          {isAdmin && service ? (
-            <Button
-              as={Link}
-              to={`/admin/servicios?editar=${encodeURIComponent(service.id)}`}
-              variant="secondary"
-            >
-              <Pencil size={16} aria-hidden="true" /> Editar en panel
-            </Button>
-          ) : null}
+          <div className={styles.topRightActions}>
+            {isOwner ? (
+              <Button as={Link} to="/mi-negocio" variant="primary">
+                <ShieldCheck size={16} aria-hidden="true" /> Administrar mi negocio
+              </Button>
+            ) : null}
+            {isAdmin && service ? (
+              <Button
+                as={Link}
+                to={`/admin/servicios?editar=${encodeURIComponent(service.id)}`}
+                variant="secondary"
+              >
+                <Pencil size={16} aria-hidden="true" /> Editar en panel
+              </Button>
+            ) : null}
+          </div>
         </div>
 
         {service ? (
@@ -80,6 +161,11 @@ function Services() {
             <div className={styles.detailHeader}>
               {service.category ? <p className={styles.category}>{service.category}</p> : null}
               <h1>{service.name}</h1>
+              {service.ownerUid ? (
+                <p className={styles.verifiedBadge}>
+                  <ShieldCheck size={15} aria-hidden="true" /> Comercio verificado
+                </p>
+              ) : null}
             </div>
 
             {service.description ? (
@@ -126,14 +212,8 @@ function Services() {
                   rel="noreferrer"
                   variant={whatsappHref || phoneHref ? 'secondary' : 'primary'}
                 >
-                  <MapPin size={16} aria-hidden="true" />
-                  {service.mapsStatus === 'profile' &&
-                    (service.reviewUrl
-                      ? 'Cómo llegar (Google Maps)'
-                      : 'Ver ficha y reseñas en Google Maps')}
-                  {service.mapsStatus === 'coordinates' && 'Ver ubicación en Maps'}
-                  {service.mapsStatus === 'listed' && 'Ver en Google Maps'}
-                  {service.mapsStatus === 'search' && 'Buscar en Maps'}
+                  <Navigation size={16} aria-hidden="true" />
+                  {service.mapsStatus === 'search' ? 'Buscar en Maps' : 'Cómo llegar'}
                 </Button>
               ) : null}
 
@@ -170,6 +250,95 @@ function Services() {
             ) : null}
             {service.mapsStatus === 'listed' ? (
               <p className={styles.note}>El negocio figura en Google Maps.</p>
+            ) : null}
+
+            {!service.ownerUid ? (
+              <div className={styles.claimBox}>
+                {claimFeedback ? <Alert variant={claimFeedback.variant}>{claimFeedback.message}</Alert> : null}
+
+                {existingClaim ? (
+                  <p className={styles.note}>
+                    {existingClaim.status === 'pending' &&
+                      'Tu solicitud de reclamo para esta ficha está en revisión.'}
+                    {existingClaim.status === 'rejected' &&
+                      'Tu solicitud anterior no fue aprobada. Podés contactarnos para más detalles.'}
+                    {existingClaim.status === 'approved' &&
+                      'Tu reclamo fue aprobado.'}
+                  </p>
+                ) : !user ? (
+                  <div className={styles.claimPrompt}>
+                    <span>¿Sos titular de este negocio?</span>
+                    <Button
+                      as={Link}
+                      to="/login"
+                      state={{ redirectTo: `/servicios/${service.id}` }}
+                      variant="secondary"
+                    >
+                      <Building2 size={16} aria-hidden="true" /> Ingresá para reclamar esta ficha
+                    </Button>
+                  </div>
+                ) : !claimOpen ? (
+                  <div className={styles.claimPrompt}>
+                    <span>¿Sos titular de este negocio?</span>
+                    <Button variant="secondary" onClick={() => setClaimOpen(true)}>
+                      <Building2 size={16} aria-hidden="true" /> Reclamar esta ficha
+                    </Button>
+                  </div>
+                ) : (
+                  <form className={styles.claimForm} onSubmit={handleClaimSubmit}>
+                    <h3>Solicitar gestión de {service.name}</h3>
+                    <FormField
+                      label="Tu vínculo con el comercio"
+                      name="relationship"
+                      type="select"
+                      value={claimValues.relationship}
+                      onChange={(e) =>
+                        setClaimValues((prev) => ({ ...prev, relationship: e.target.value }))
+                      }
+                      options={[
+                        { id: 'titular', label: 'Titular / Dueño' },
+                        { id: 'encargado', label: 'Encargado' },
+                        { id: 'autorizado', label: 'Representante autorizado' },
+                      ]}
+                    />
+                    <FormField
+                      label="Teléfono o WhatsApp de contacto *"
+                      name="contactPhone"
+                      type="tel"
+                      required
+                      value={claimValues.contactPhone}
+                      onChange={(e) =>
+                        setClaimValues((prev) => ({ ...prev, contactPhone: e.target.value }))
+                      }
+                      placeholder="Ej. 3455 43-6036"
+                    />
+                    <FormField
+                      label="Mensaje adicional (opcional)"
+                      name="message"
+                      type="textarea"
+                      rows={2}
+                      value={claimValues.message}
+                      onChange={(e) =>
+                        setClaimValues((prev) => ({ ...prev, message: e.target.value }))
+                      }
+                      placeholder="Horario en el que te podemos contactar o aclaración."
+                    />
+                    <div className={styles.actions}>
+                      <Button type="submit" variant="primary" disabled={claimSubmitting}>
+                        {claimSubmitting ? 'Enviando…' : 'Enviar solicitud'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setClaimOpen(false)}
+                        disabled={claimSubmitting}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </div>
             ) : null}
           </article>
         ) : (
@@ -209,11 +378,33 @@ function Services() {
           <h1>Servicios en Villaguay</h1>
           <p>Encontrá comercios, profesionales e instituciones de la ciudad.</p>
         </div>
-        {isAdmin ? (
-          <Button as={Link} to="/admin/servicios" variant="secondary">
-            <Settings size={16} aria-hidden="true" /> Gestionar fichas
-          </Button>
-        ) : null}
+        <div className={styles.headerRight}>
+          <div className={styles.viewSelector} role="group" aria-label="Vista del directorio">
+            <button
+              type="button"
+              className={`${styles.viewButton} ${viewMode === 'list' ? styles.viewButtonActive : ''}`}
+              aria-pressed={viewMode === 'list'}
+              onClick={() => updateFilters({ vista: '' }, true)}
+            >
+              <LayoutList size={16} aria-hidden="true" />
+              <span>Lista</span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.viewButton} ${viewMode === 'map' ? styles.viewButtonActive : ''}`}
+              aria-pressed={viewMode === 'map'}
+              onClick={() => updateFilters({ vista: 'mapa' }, true)}
+            >
+              <MapIcon size={16} aria-hidden="true" />
+              <span>Mapa</span>
+            </button>
+          </div>
+          {isAdmin ? (
+            <Button as={Link} to="/admin/servicios" variant="secondary">
+              <Settings size={16} aria-hidden="true" /> Gestionar fichas
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <div className={styles.filters}>
@@ -242,69 +433,75 @@ function Services() {
         </label>
       </div>
 
-      <p className={styles.note} role="status">
-        {results.length} {results.length === 1 ? 'servicio encontrado' : 'servicios encontrados'}
-      </p>
-
-      {visibleServices.length ? (
-        <ul className={styles.grid}>
-          {visibleServices.map((entry) => (
-            <li key={entry.id}>
-              <Link
-                className={styles.card}
-                to={`/servicios/${entry.id}${params.size ? `?${params}` : ''}`}
-              >
-                {entry.category ? <span className={styles.category}>{entry.category}</span> : null}
-                <strong>{entry.name}</strong>
-                {entry.description ? (
-                  <span className={styles.cardDescription}>{entry.description}</span>
-                ) : null}
-                {entry.address ? (
-                  <span className={styles.line}>
-                    <MapPin size={16} aria-hidden="true" /> {entry.address}
-                  </span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {viewMode === 'map' ? (
+        <ServicesMap services={results} />
       ) : (
-        <EmptyState
-          title="No encontramos servicios con esos filtros"
-          description="Probá otro nombre, dirección o rubro."
-        >
-          {(query || category) && (
-            <Button
-              variant="secondary"
-              onClick={() => updateFilters({ q: '', rubro: '', pagina: '' })}
-            >
-              Limpiar filtros
-            </Button>
-          )}
-        </EmptyState>
-      )}
+        <>
+          <p className={styles.note} role="status">
+            {results.length} {results.length === 1 ? 'servicio encontrado' : 'servicios encontrados'}
+          </p>
 
-      {results.length > PAGE_SIZE ? (
-        <nav className={styles.pagination} aria-label="Páginas de servicios">
-          <Button
-            variant="secondary"
-            disabled={page === 1}
-            onClick={() => updateFilters({ pagina: String(page - 1) }, false)}
-          >
-            Anterior
-          </Button>
-          <span>
-            Página {page} de {pageCount}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={page === pageCount}
-            onClick={() => updateFilters({ pagina: String(page + 1) }, false)}
-          >
-            Siguiente
-          </Button>
-        </nav>
-      ) : null}
+          {visibleServices.length ? (
+            <ul className={styles.grid}>
+              {visibleServices.map((entry) => (
+                <li key={entry.id}>
+                  <Link
+                    className={styles.card}
+                    to={`/servicios/${entry.id}${params.size ? `?${params}` : ''}`}
+                  >
+                    {entry.category ? <span className={styles.category}>{entry.category}</span> : null}
+                    <strong>{entry.name}</strong>
+                    {entry.description ? (
+                      <span className={styles.cardDescription}>{entry.description}</span>
+                    ) : null}
+                    {entry.address ? (
+                      <span className={styles.line}>
+                        <MapPin size={16} aria-hidden="true" /> {entry.address}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title="No encontramos servicios con esos filtros"
+              description="Probá otro nombre, dirección o rubro."
+            >
+              {(query || category) && (
+                <Button
+                  variant="secondary"
+                  onClick={() => updateFilters({ q: '', rubro: '', pagina: '' })}
+                >
+                  Limpiar filtros
+                </Button>
+              )}
+            </EmptyState>
+          )}
+
+          {results.length > PAGE_SIZE ? (
+            <nav className={styles.pagination} aria-label="Páginas de servicios">
+              <Button
+                variant="secondary"
+                disabled={page === 1}
+                onClick={() => updateFilters({ pagina: String(page - 1) }, false)}
+              >
+                Anterior
+              </Button>
+              <span>
+                Página {page} de {pageCount}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={page === pageCount}
+                onClick={() => updateFilters({ pagina: String(page + 1) }, false)}
+              >
+                Siguiente
+              </Button>
+            </nav>
+          ) : null}
+        </>
+      )}
     </section>
   )
 }

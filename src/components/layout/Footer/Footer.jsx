@@ -18,6 +18,7 @@ function Footer() {
   const accountItems = user
     ? [
         { to: '/mis-intereses', label: 'Mis intereses' },
+        { to: '/mi-negocio', label: 'Mi negocio' },
         { to: '/proponer-evento', label: 'Proponer evento' },
         ...(user.role === 'admin'
           ? [

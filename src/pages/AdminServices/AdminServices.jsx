@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -26,6 +26,11 @@ import Icon from '../../components/ui/Icon/Icon'
 import useAuth from '../../hooks/useAuth'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import { useAdminServices } from '../../hooks/useAdminServices'
+import {
+  approveBusinessClaim,
+  getAllClaimsForAdmin,
+  rejectBusinessClaim,
+} from '../../services/claimService'
 import { normalizeSearchText } from '../../utils/searchUtils'
 import {
   MAPS_STATUS_OPTIONS,
@@ -145,6 +150,79 @@ function AdminServices() {
   const [busyAction, setBusyAction] = useState('')
   const [locatingGps, setLocatingGps] = useState(false)
   const [syncedEditorKey, setSyncedEditorKey] = useState('')
+  const [claims, setClaims] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+    async function loadClaims() {
+      try {
+        const list = await getAllClaimsForAdmin()
+        if (isMounted) setClaims(list)
+      } catch {
+        // Si aún no hay reclamos o falta permiso, no bloquea el panel.
+      }
+    }
+    loadClaims()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const pendingClaims = useMemo(
+    () => claims.filter((item) => item.status === 'pending'),
+    [claims],
+  )
+
+  async function handleClaimDecision(claim, decision) {
+    if (lockRef.current || !user?.uid) return
+    const targetEntry = entries.find((item) => item.id === claim.businessId)
+    if (decision === 'approved' && !targetEntry) {
+      setFeedback({
+        variant: 'error',
+        message: `No encontramos la ficha #${claim.businessId} para vincular el reclamo.`,
+      })
+      return
+    }
+    lockRef.current = true
+    setBusyAction(`claim:${claim.id}`)
+    setFeedback(null)
+    try {
+      if (decision === 'approved') {
+        await approveBusinessClaim({
+          claim,
+          entry: targetEntry,
+          adminUid: user.uid,
+        })
+        await reload()
+        setFeedback({
+          variant: 'success',
+          message: `Reclamo aprobado: "${targetEntry.name}" quedó vinculado a ${claim.userName || claim.userEmail || claim.userId}.`,
+        })
+      } else {
+        await rejectBusinessClaim({
+          claimId: claim.id,
+          adminUid: user.uid,
+        })
+        setFeedback({
+          variant: 'success',
+          message: `Reclamo rechazado para "${claim.businessName}".`,
+        })
+      }
+      setClaims((prev) =>
+        prev.map((item) =>
+          item.id === claim.id ? { ...item, status: decision } : item,
+        ),
+      )
+    } catch {
+      setFeedback({
+        variant: 'error',
+        message: 'No pudimos procesar el reclamo. Revisá permisos e intentá nuevamente.',
+      })
+    } finally {
+      lockRef.current = false
+      setBusyAction('')
+    }
+  }
 
   const editingEntry = useMemo(
     () => (editingIdParam ? entries.find((item) => item.id === editingIdParam) || null : null),
@@ -226,7 +304,7 @@ function AdminServices() {
     return { published, edited, drafts, retired }
   }, [entries])
 
-  const filteredEntries = useMemo(() => {
+  const filteredEntries = (() => {
     const terms = normalizeSearchText(searchQuery).split(/\s+/).filter(Boolean)
 
     return entries.filter((entry) => {
@@ -251,7 +329,7 @@ function AdminServices() {
       )
       return terms.every((term) => searchable.includes(term))
     })
-  }, [entries, searchQuery, statusFilter, categoryFilter])
+  })()
 
   const pageCount = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE))
   const page = Number.isSafeInteger(requestedPage)
@@ -523,6 +601,46 @@ function AdminServices() {
           <p className={styles.statValue}>{loading ? '—' : stats.retired}</p>
         </div>
       </div>
+
+      {pendingClaims.length > 0 ? (
+        <section className={styles.claimsPanel} aria-labelledby="pending-claims-heading">
+          <h2 id="pending-claims-heading">
+            Reclamos pendientes de verificación ({pendingClaims.length})
+          </h2>
+          <ul className={styles.claimsList}>
+            {pendingClaims.map((claim) => (
+              <li key={claim.id} className={styles.claimCard}>
+                <div className={styles.claimInfo}>
+                  <strong>
+                    #{claim.businessId} · {claim.businessName}
+                  </strong>
+                  <span>
+                    Solicitante: {claim.userName || 'Sin nombre'} ({claim.userEmail || claim.userId}) ·{' '}
+                    {claim.relationship} · Tel: {claim.contactPhone}
+                  </span>
+                  {claim.message ? <span className={styles.claimMsg}>“{claim.message}”</span> : null}
+                </div>
+                <div className={styles.claimActions}>
+                  <Button
+                    variant="primary"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => handleClaimDecision(claim, 'approved')}
+                  >
+                    Aprobar y vincular
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => handleClaimDecision(claim, 'rejected')}
+                  >
+                    Rechazar
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {error ? (
         <div className={styles.feedbackBox}>

@@ -44,6 +44,7 @@ function Navbar() {
     ? [
         ...baseNavItems,
         { to: '/mis-intereses', label: 'Mis intereses' },
+        { to: '/mi-negocio', label: 'Mi negocio' },
         ...(user.role === 'admin'
           ? [
               { to: '/admin', label: 'Panel de eventos', end: true },
