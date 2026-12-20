@@ -1,7 +1,8 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 import Button from '../../components/ui/Button/Button'
+import cityCover from '../../assets/images/hero.jpg'
 import { listNews } from '../../services/newsService'
 import { NewsSponsor } from './PromotedBusinesses'
 import starterNews from './starterNews'
@@ -9,10 +10,10 @@ import styles from './News.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', dateStyle: 'medium' })
 
-function NewsCard({ item, compact }) {
+function NewsCard({ item, compact, lead = false }) {
   const Heading = compact ? 'h3' : 'h2'
   return (
-    <article className={styles.card}>
+    <article className={lead ? `${styles.card} ${styles.lead}` : styles.card}>
       {!compact && <span className={styles.category}>{item.category}</span>}
       <Heading>{item.title}</Heading>
       <p className={styles.meta}>{item.source} · <time dateTime={item.sourceDate}>{dateFormat.format(new Date(item.sourceDate))}</time></p>
@@ -43,7 +44,8 @@ export default function News({ compact = false }) {
 
   return (
     <section className={styles.section} aria-labelledby="news-heading">
-      <div className={styles.header}>
+      <div className={compact ? styles.header : styles.cover}>
+        {!compact && <img className={styles.coverImage} src={cityCover} alt="" width="1024" height="571" />}
         <Heading id="news-heading">{compact ? 'Últimas noticias' : 'Noticias de Villaguay'}</Heading>
         {compact && <Button as={Link} to="/noticias" variant="secondary">Ver todas las noticias</Button>}
       </div>
@@ -55,16 +57,28 @@ export default function News({ compact = false }) {
       )}
       {!failed && items === null && <p role="status">Cargando noticias…</p>}
       {items?.length === 0 && <p>Todavía no hay noticias publicadas.</p>}
-      {visibleItems?.length > 0 && (
-        <div className={compact ? styles.list : styles.newsFeed}>
-          {visibleItems.map((item, index) => (
-            <Fragment key={item.id || item.sourceUrl}>
-              <NewsCard item={item} compact={compact} />
-              {!compact && !failed && index === Math.min(1, visibleItems.length - 1) && <NewsSponsor />}
-            </Fragment>
-          ))}
+      {visibleItems?.length > 0 && (compact ? (
+        <div className={styles.list}>
+          {visibleItems.map((item) => <NewsCard key={item.id || item.sourceUrl} item={item} compact />)}
         </div>
-      )}
+      ) : (
+        <div className={styles.newsFeed}>
+          <div className={visibleItems.length > 1 || !failed ? styles.editorialTop : undefined}>
+            <NewsCard item={visibleItems[0]} lead />
+            {(visibleItems.length > 1 || !failed) && (
+              <div className={styles.editorialSide}>
+                {visibleItems[1] && <NewsCard item={visibleItems[1]} />}
+                {!failed && <NewsSponsor />}
+              </div>
+            )}
+          </div>
+          {visibleItems.length > 2 && (
+            <div className={styles.editorialGrid}>
+              {visibleItems.slice(2).map((item) => <NewsCard key={item.id || item.sourceUrl} item={item} />)}
+            </div>
+          )}
+        </div>
+      ))}
     </section>
   )
 }
