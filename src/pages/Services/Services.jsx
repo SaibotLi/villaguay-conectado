@@ -37,6 +37,7 @@ import {
   submitPublicBusinessReport,
 } from '../../services/reportService'
 import { normalizeSearchText } from '../../utils/searchUtils'
+import { getServiceOpenStatus, isServiceOpenNow } from '../../utils/serviceHours'
 import PromotedBusinesses from '../News/PromotedBusinesses'
 import {
   buildPhoneHref,
@@ -58,6 +59,7 @@ function Services() {
   const service = id ? services.find((entry) => entry.id === id) : null
   const query = params.get('q') || ''
   const category = categories.includes(params.get('rubro')) ? params.get('rubro') : ''
+  const openNow = params.get('abierto') === '1'
   const viewMode = params.get('vista') === 'mapa' ? 'map' : 'list'
   const listUrl = `/servicios${params.size ? `?${params.toString()}` : ''}`
 
@@ -187,6 +189,7 @@ function Services() {
     const menuUrl = service?.contactConfirmed ? service.menuUrl : ''
     const websiteUrl = service?.contactConfirmed ? service.website : ''
     const isOwner = Boolean(user?.uid && service?.ownerUid && service.ownerUid === user.uid)
+    const detailOpenStatus = service ? getServiceOpenStatus(service.hours) : null
 
     return (
       <section className={styles.page}>
@@ -215,7 +218,14 @@ function Services() {
         {service ? (
           <article className={styles.detail}>
             <div className={styles.detailHeader}>
-              {service.category ? <p className={styles.category}>{service.category}</p> : null}
+              <div className={styles.cardBadges}>
+                {service.category ? <p className={styles.category}>{service.category}</p> : null}
+                {detailOpenStatus === 'open' ? (
+                  <span className={styles.statusOpen}>Abierto ahora</span>
+                ) : detailOpenStatus === 'closed' ? (
+                  <span className={styles.statusClosed}>Cerrado ahora</span>
+                ) : null}
+              </div>
               <h1>{service.name}</h1>
               {service.ownerUid ? (
                 <p className={styles.verifiedBadge}>
@@ -538,6 +548,7 @@ function Services() {
   const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean)
   const results = services.filter((entry) => {
     if (category && entry.category !== category) return false
+    if (openNow && !isServiceOpenNow(entry.hours)) return false
     if (terms.length === 0) return true
     const searchable = normalizeSearchText(
       `${entry.name} ${entry.category} ${entry.address} ${entry.description || ''}`,
@@ -611,6 +622,15 @@ function Services() {
             ))}
           </select>
         </label>
+        <button
+          type="button"
+          className={`${styles.openNowButton} ${openNow ? styles.openNowButtonActive : ''}`}
+          aria-pressed={openNow}
+          onClick={() => updateFilters({ abierto: openNow ? '' : '1', pagina: '' })}
+        >
+          <Clock size={16} aria-hidden="true" />
+          <span>Abierto ahora</span>
+        </button>
       </div>
 
       {viewMode === 'map' ? (
@@ -624,35 +644,45 @@ function Services() {
           {!query.trim() && <PromotedBusinesses placement="services" category={category} services={results} />}
           {visibleServices.length ? (
             <ul className={styles.grid}>
-              {visibleServices.map((entry) => (
-                <li key={entry.id}>
-                  <Link
-                    className={styles.card}
-                    to={`/servicios/${entry.id}${params.size ? `?${params}` : ''}`}
-                  >
-                    {entry.category ? <span className={styles.category}>{entry.category}</span> : null}
-                    <strong>{entry.name}</strong>
-                    {entry.description ? (
-                      <span className={styles.cardDescription}>{entry.description}</span>
-                    ) : null}
-                    {entry.address ? (
-                      <span className={styles.line}>
-                        <MapPin size={16} aria-hidden="true" /> {entry.address}
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
+              {visibleServices.map((entry) => {
+                const openStatus = getServiceOpenStatus(entry.hours)
+                return (
+                  <li key={entry.id}>
+                    <Link
+                      className={styles.card}
+                      to={`/servicios/${entry.id}${params.size ? `?${params}` : ''}`}
+                    >
+                      <div className={styles.cardBadges}>
+                        {entry.category ? <span className={styles.category}>{entry.category}</span> : null}
+                        {openStatus === 'open' ? (
+                          <span className={styles.statusOpen}>Abierto ahora</span>
+                        ) : openStatus === 'closed' ? (
+                          <span className={styles.statusClosed}>Cerrado</span>
+                        ) : null}
+                      </div>
+                      <strong>{entry.name}</strong>
+                      {entry.description ? (
+                        <span className={styles.cardDescription}>{entry.description}</span>
+                      ) : null}
+                      {entry.address ? (
+                        <span className={styles.line}>
+                          <MapPin size={16} aria-hidden="true" /> {entry.address}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           ) : (
             <EmptyState
               title="No encontramos servicios con esos filtros"
               description="Probá otro nombre, dirección o rubro."
             >
-              {(query || category) && (
+              {(query || category || openNow) && (
                 <Button
                   variant="secondary"
-                  onClick={() => updateFilters({ q: '', rubro: '', pagina: '' })}
+                  onClick={() => updateFilters({ q: '', rubro: '', abierto: '', pagina: '' })}
                 >
                   Limpiar filtros
                 </Button>
