@@ -659,8 +659,6 @@ function Services() {
                         {entry.category ? <span className={styles.category}>{entry.category}</span> : null}
                         {openStatus === 'open' ? (
                           <span className={styles.statusOpen}>Abierto ahora</span>
-                        ) : openStatus === 'closed' ? (
-                          <span className={styles.statusClosed}>Cerrado</span>
                         ) : null}
                       </div>
                       <strong>{entry.name}</strong>
