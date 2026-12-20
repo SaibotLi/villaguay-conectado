@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react'
 import Button from '../../components/ui/Button/Button'
 import { listNews } from '../../services/newsService'
 import { NewsSponsor } from './PromotedBusinesses'
+import starterNews from './starterNews'
 import styles from './News.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', dateStyle: 'medium' })
@@ -36,7 +37,8 @@ export default function News({ compact = false }) {
     return () => { active = false }
   }, [compact])
 
-  if (compact && !items?.length) return null
+  const visibleItems = failed ? starterNews.slice(0, compact ? 3 : undefined) : items
+  if (compact && !visibleItems?.length) return null
   const Heading = compact ? 'h2' : 'h1'
 
   return (
@@ -46,19 +48,19 @@ export default function News({ compact = false }) {
         {compact && <Button as={Link} to="/noticias" variant="secondary">Ver todas las noticias</Button>}
       </div>
       {failed && (
-        <p role="alert">
-          No pudimos cargar las noticias. Podés consultar las últimas publicaciones en{' '}
+        <p className={styles.meta}>
+          Selección inicial de noticias. Para consultar las últimas publicaciones, visitá{' '}
           <a href="https://infor-villaguay.com/" target="_blank" rel="noopener noreferrer">Infor Villaguay</a>.
         </p>
       )}
       {!failed && items === null && <p role="status">Cargando noticias…</p>}
       {items?.length === 0 && <p>Todavía no hay noticias publicadas.</p>}
-      {items?.length > 0 && (
+      {visibleItems?.length > 0 && (
         <div className={compact ? styles.list : styles.newsFeed}>
-          {items.map((item, index) => (
-            <Fragment key={item.id}>
+          {visibleItems.map((item, index) => (
+            <Fragment key={item.id || item.sourceUrl}>
               <NewsCard item={item} compact={compact} />
-              {!compact && index === Math.min(1, items.length - 1) && <NewsSponsor />}
+              {!compact && !failed && index === Math.min(1, visibleItems.length - 1) && <NewsSponsor />}
             </Fragment>
           ))}
         </div>
