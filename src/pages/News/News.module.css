@@ -13,3 +13,6 @@
 .form label { display: grid; gap: var(--space-1); font-weight: 600; }
 .form :is(input, textarea, select) { width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; font: inherit; padding: var(--space-2); }
 .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.promotions { margin-block: var(--space-4); }
+.sponsored { background: var(--color-surface-alt); border-color: var(--color-primary); }
+.newsFeed { display: grid; gap: var(--space-4); }

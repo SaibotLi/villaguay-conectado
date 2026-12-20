@@ -679,6 +679,58 @@ service cloud.firestore {
         && request.resource.data.sourceUrl == resource.data.sourceUrl;
     }
 
+    function ownsPromotionBusiness(businessId) {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid;
+    }
+
+    match /news_imports/{sourceId} {
+      allow read: if isAdmin();
+    }
+
+    match /promotions/{promotionId} {
+      function validPromotion(data) {
+        let fields = ['businessId', 'category', 'placement', 'startsAt', 'endsAt', 'enabled'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isBoundedString(data.businessId, 1, 64)
+          && isBoundedString(data.category, 0, 80)
+          && data.placement in ['services', 'news']
+          && (data.placement == 'news' || data.category.size() > 0)
+          && data.startsAt is timestamp && data.endsAt is timestamp
+          && data.startsAt < data.endsAt && data.enabled is bool;
+      }
+
+      allow read: if resource.data.enabled == true || isAdmin() || ownsPromotionBusiness(resource.data.businessId);
+      allow create: if isAdmin() && validPromotion(request.resource.data);
+      allow update: if isAdmin() && validPromotion(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled']);
+    }
+
+    match /promotion_clicks/{promotionId} {
+      function promotion() {
+        return get(/databases/$(database)/documents/promotions/$(promotionId)).data;
+      }
+      function validIncrement(previous) {
+        let campaign = promotion();
+        let data = request.resource.data;
+        let clicks = data.get('count', 0);
+        let impressions = data.get('impressions', 0);
+        let oldClicks = previous.get('count', 0);
+        let oldImpressions = previous.get('impressions', 0);
+        return data.keys().hasOnly(['count', 'impressions', 'updatedAt'])
+          && clicks is int && impressions is int
+          && ((clicks == oldClicks + 1 && impressions == oldImpressions)
+            || (impressions == oldImpressions + 1 && clicks == oldClicks))
+          && request.resource.data.updatedAt == request.time
+          && campaign.enabled == true
+          && campaign.startsAt <= request.time && request.time < campaign.endsAt;
+      }
+
+      allow read: if isAdmin() || ownsPromotionBusiness(promotion().businessId);
+      allow create: if validIncrement({});
+      allow update: if validIncrement(resource.data);
+    }
+
     // Explicit Default Deny for all other collections and subcollections
     match /{document=**} {
       allow read, write: if false;

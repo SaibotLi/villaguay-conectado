@@ -37,6 +37,7 @@ import {
   submitPublicBusinessReport,
 } from '../../services/reportService'
 import { normalizeSearchText } from '../../utils/searchUtils'
+import PromotedBusinesses from '../News/PromotedBusinesses'
 import {
   buildPhoneHref,
   buildWhatsappHref,
@@ -620,6 +621,7 @@ function Services() {
             {results.length} {results.length === 1 ? 'servicio encontrado' : 'servicios encontrados'}
           </p>
 
+          {!query.trim() && <PromotedBusinesses placement="services" category={category} services={results} />}
           {visibleServices.length ? (
             <ul className={styles.grid}>
               {visibleServices.map((entry) => (

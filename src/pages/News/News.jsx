@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 import Button from '../../components/ui/Button/Button'
 import { listNews } from '../../services/newsService'
+import { NewsSponsor } from './PromotedBusinesses'
 import styles from './News.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', dateStyle: 'medium' })
@@ -44,11 +45,23 @@ export default function News({ compact = false }) {
         <Heading id="news-heading">{compact ? 'Últimas noticias' : 'Noticias de Villaguay'}</Heading>
         {compact && <Button as={Link} to="/noticias" variant="secondary">Ver todas las noticias</Button>}
       </div>
-      {failed && <p role="alert">No pudimos cargar las noticias. Probá de nuevo más tarde.</p>}
+      {failed && (
+        <p role="alert">
+          No pudimos cargar las noticias. Podés consultar las últimas publicaciones en{' '}
+          <a href="https://infor-villaguay.com/" target="_blank" rel="noopener noreferrer">Infor Villaguay</a>.
+        </p>
+      )}
       {!failed && items === null && <p role="status">Cargando noticias…</p>}
       {items?.length === 0 && <p>Todavía no hay noticias publicadas.</p>}
       {items?.length > 0 && (
-        <div className={styles.list}>{items.map((item) => <NewsCard key={item.id} item={item} compact={compact} />)}</div>
+        <div className={compact ? styles.list : styles.newsFeed}>
+          {items.map((item, index) => (
+            <Fragment key={item.id}>
+              <NewsCard item={item} compact={compact} />
+              {!compact && index === Math.min(1, items.length - 1) && <NewsSponsor />}
+            </Fragment>
+          ))}
+        </div>
       )}
     </section>
   )

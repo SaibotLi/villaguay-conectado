@@ -27,6 +27,7 @@
       ]
     }
   ],
+  "crons": [{ "path": "/api/import-news", "schedule": "0 12 * * *" }],
   "rewrites": [
     {
       "source": "/((?!api/).*)",

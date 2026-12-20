@@ -22,6 +22,7 @@ const AdminServices = lazy(() => import('../pages/AdminServices/AdminServices'))
 const MyBusiness = lazy(() => import('../pages/MyBusiness/MyBusiness'))
 const Terms = lazy(() => import('../pages/Terms/Terms'))
 const AdminNews = lazy(() => import('../pages/News/AdminNews'))
+const AdminPromotions = lazy(() => import('../pages/News/AdminPromotions'))
 
 function AppRouter() {
 	return (
@@ -34,6 +35,11 @@ function AppRouter() {
 				<Route path="servicios/:id?" element={<Suspense fallback={<p role="status">Cargando servicios…</p>}><Services /></Suspense>} />
 				<Route path="telefonos-utiles" element={<UsefulContacts />} />
 					<Route path="noticias" element={<News />} />
+					<Route path="admin/destacados" element={
+						<ProtectedRoute requiredRole="admin">
+							<Suspense fallback={<p role="status">Cargando destacados…</p>}><AdminPromotions /></Suspense>
+						</ProtectedRoute>
+					} />
 					<Route path="admin/noticias" element={
 						<ProtectedRoute requiredRole="admin">
 							<Suspense fallback={<p role="status">Cargando panel de noticias…</p>}><AdminNews /></Suspense>

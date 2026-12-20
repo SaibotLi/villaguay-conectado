@@ -1,9 +1,14 @@
-import { collection, doc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { db } from '../firebase/firestore'
 
 export const newsCategories = ['Comunidad', 'Cultura', 'Deportes', 'Avisos', 'Policiales']
 
 const news = collection(db, 'news')
+
+export async function lastNewsImport() {
+  const snapshot = await getDoc(doc(db, 'news_imports', 'infor-villaguay'))
+  return snapshot.data()
+}
 
 export async function listNews({ admin = false, size = 30 } = {}) {
   const constraints = admin ? [] : [where('status', '==', 'published'), limit(size)]

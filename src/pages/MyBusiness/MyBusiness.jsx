@@ -16,6 +16,7 @@ import {
 import { getBusinessMetrics } from '../../services/metricsService'
 import { formatHoursInput } from '../../utils/serviceDirectory'
 import styles from './MyBusiness.module.css'
+import BusinessCampaigns from '../News/BusinessCampaigns'
 
 function claimStatusBadge(status) {
   if (status === 'approved') return { variant: 'approved', label: 'Aprobado' }
@@ -314,6 +315,7 @@ function MyBusiness() {
             </div>
           </form>
 
+          {activeBusiness && <BusinessCampaigns key={activeBusiness.id} businessId={activeBusiness.id} />}
           {metrics ? (
             <div className={styles.claimsSection}>
               <h3>Métricas de tu ficha</h3>

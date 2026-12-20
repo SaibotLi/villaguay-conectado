@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../../components/ui/Button/Button'
-import { listNews, newsCategories, retireNews, saveNews } from '../../services/newsService'
+import { lastNewsImport, listNews, newsCategories, retireNews, saveNews } from '../../services/newsService'
 import starterNews from './starterNews'
 import styles from './News.module.css'
 
@@ -14,6 +14,7 @@ export default function AdminNews() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [lastImport, setLastImport] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -22,6 +23,7 @@ export default function AdminNews() {
     }).catch(() => {
       if (active) setError('No se pudo abrir el panel. Revisá la conexión y las reglas de Firestore.')
     })
+    lastNewsImport().then((result) => { if (active) setLastImport(result) }).catch(() => {})
     return () => { active = false }
   }, [])
 
@@ -61,6 +63,12 @@ export default function AdminNews() {
       </div>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
+      {lastImport && (
+        <p className={styles.meta}>
+          Infor Villaguay · {lastImport.checkedAt.toDate().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })} ·{' '}
+          {lastImport.ok ? `${lastImport.created} borradores nuevos` : 'La importación no se completó. Podés cargar enlaces manualmente.'}
+        </p>
+      )}
       <form className={styles.form} onSubmit={submit}>
         <h2>{values.id ? 'Editar noticia' : 'Nueva noticia'}</h2>
         <label>Título<input {...field('title')} maxLength={180} /></label>
