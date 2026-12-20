@@ -9,11 +9,38 @@ import starterNews from './starterNews'
 import styles from './News.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', dateStyle: 'medium' })
+const photoFiles = [
+  'WhatsApp-Image-2026-12-19-at-10.30.55-768x1018.jpeg',
+  'WhatsApp-Image-2026-12-19-at-09.15.52-1-768x1021.jpeg',
+  'fravega-768x462.jpg',
+  'IMG-20261217-WA0188-768x1000.jpg',
+  'IMG-20261217-WA0187-1024x444.jpg',
+]
+const articleKey = (url) => url.replace(/\/$/, '')
+const sourcePhotos = new Map(starterNews.map((item, index) => [
+  articleKey(item.sourceUrl),
+  `https://infor-villaguay.com/wp-content/uploads/2026/12/${photoFiles[index]}`,
+]))
 
 function NewsCard({ item, compact, lead = false }) {
   const Heading = compact ? 'h3' : 'h2'
+  const photo = compact ? null : sourcePhotos.get(articleKey(item.sourceUrl))
+  const [failedPhoto, setFailedPhoto] = useState(null)
   return (
     <article className={lead ? `${styles.card} ${styles.lead}` : styles.card}>
+      {photo && photo !== failedPhoto && (
+        <img
+          src={photo}
+          alt=""
+          width="640"
+          height="360"
+          loading={lead ? 'eager' : 'lazy'}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          style={{ width: '100%', height: 'auto', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }}
+          onError={() => setFailedPhoto(photo)}
+        />
+      )}
       {!compact && <span className={styles.category}>{item.category}</span>}
       <Heading>{item.title}</Heading>
       <p className={styles.meta}>{item.source} · <time dateTime={item.sourceDate}>{dateFormat.format(new Date(item.sourceDate))}</time></p>
