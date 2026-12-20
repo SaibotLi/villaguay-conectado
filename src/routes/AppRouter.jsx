@@ -15,11 +15,13 @@ import MyInterests from '../pages/MyInterests/MyInterests'
 import NotFound from '../pages/NotFound/NotFound'
 import ProtectedRoute from '../components/ProtectedRoute/ProtectedRoute'
 import UsefulContacts from '../pages/Services/UsefulContacts'
+import News from '../pages/News/News'
 
 const Services = lazy(() => import('../pages/Services/Services'))
 const AdminServices = lazy(() => import('../pages/AdminServices/AdminServices'))
 const MyBusiness = lazy(() => import('../pages/MyBusiness/MyBusiness'))
 const Terms = lazy(() => import('../pages/Terms/Terms'))
+const AdminNews = lazy(() => import('../pages/News/AdminNews'))
 
 function AppRouter() {
 	return (
@@ -31,6 +33,12 @@ function AppRouter() {
 					<Route path="eventos/:id" element={<EventDetail />} />
 				<Route path="servicios/:id?" element={<Suspense fallback={<p role="status">Cargando servicios…</p>}><Services /></Suspense>} />
 				<Route path="telefonos-utiles" element={<UsefulContacts />} />
+					<Route path="noticias" element={<News />} />
+					<Route path="admin/noticias" element={
+						<ProtectedRoute requiredRole="admin">
+							<Suspense fallback={<p role="status">Cargando panel de noticias…</p>}><AdminNews /></Suspense>
+						</ProtectedRoute>
+					} />
 					<Route path="proponer-evento" element={<CreateEvent />} />
 					<Route path="login" element={<Login />} />
 					<Route path="register" element={<Register />} />

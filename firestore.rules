@@ -657,7 +657,29 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 9. Explicit Default Deny for all other collections and subcollections
+    match /news/{newsId} {
+      function validNews(data) {
+        let fields = ['title', 'summary', 'source', 'sourceUrl', 'sourceDate', 'category', 'status', 'updatedAt'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && isBoundedString(data.title, 1, 180)
+          && isBoundedString(data.summary, 1, 500)
+          && isBoundedString(data.source, 1, 100)
+          && isBoundedString(data.sourceUrl, 1, 1600)
+          && data.sourceUrl.matches('https?://[^ ]+')
+          && data.sourceDate is string
+          && data.sourceDate.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && data.category in ['Comunidad', 'Cultura', 'Deportes', 'Avisos', 'Policiales']
+          && data.status in ['draft', 'published', 'retired']
+          && data.updatedAt == request.time;
+      }
+
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && validNews(request.resource.data);
+      allow update: if isAdmin() && validNews(request.resource.data)
+        && request.resource.data.sourceUrl == resource.data.sourceUrl;
+    }
+
+    // Explicit Default Deny for all other collections and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

@@ -12,6 +12,7 @@ const baseNavItems = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/eventos', label: 'Eventos' },
   { to: '/servicios', label: 'Servicios' },
+  { to: '/noticias', label: 'Noticias' },
   { to: '/sobre', label: 'Sobre' },
   { to: '/contacto', label: 'Contacto' },
 ]

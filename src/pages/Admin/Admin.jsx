@@ -86,6 +86,7 @@ function Admin() {
         <div><h1>Panel de administración</h1><p className={styles.subtitle}>Moderá propuestas y mantené actualizada la agenda de Villaguay.</p></div>
         <div className={styles.headerActions}>
           <Button as={Link} to="/admin/servicios" variant="secondary"><Icon icon={Store} size={18} />Panel de servicios</Button>
+          <Button as={Link} to="/admin/noticias" variant="secondary">Panel de noticias</Button>
           <Button as={Link} to="/proponer-evento" variant="primary"><Icon icon={Plus} size={18} />Nueva propuesta</Button>
         </div>
       </header>

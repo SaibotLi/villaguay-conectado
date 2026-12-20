@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import News from '../News/News'
 import {
   Building2,
   CalendarDays,
@@ -218,6 +219,7 @@ function Home() {
           </ul>
         )}
       </section>
+      <News compact />
     </div>
   )
 }
