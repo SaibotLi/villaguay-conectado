@@ -106,7 +106,8 @@ service cloud.firestore {
     // ===============================================================
 
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.get('email', '') != 'importador-noticias@villaguayconectado.com.ar';
     }
 
     function isOwner(userId) {
@@ -114,7 +115,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return request.auth != null
+      return isAuthenticated()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
@@ -657,6 +658,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    function newsImporterConfig() {
+      return get(/databases/$(database)/documents/news_import_config/infor-villaguay).data;
+    }
+
+    function isNewsImporter() {
+      return request.auth != null
+        && request.auth.token.get('email', '') == 'importador-noticias@villaguayconectado.com.ar'
+        && request.auth.uid == newsImporterConfig().uid;
+    }
+
+    function canWriteNewsImport() {
+      return isNewsImporter() && newsImporterConfig().allowWrites == true;
+    }
+
     match /news/{newsId} {
       function validNews(data) {
         let fields = ['title', 'summary', 'source', 'sourceUrl', 'sourceDate', 'category', 'status', 'updatedAt'];
@@ -677,7 +692,15 @@ service cloud.firestore {
       }
 
       allow read: if resource.data.status == 'published' || isAdmin();
+      allow get: if isNewsImporter() && newsId.matches('[a-f0-9]{64}');
       allow create: if isAdmin() && validNews(request.resource.data);
+      allow create: if canWriteNewsImport() && newsId.matches('[a-f0-9]{64}')
+        && validNews(request.resource.data)
+        && request.resource.data.source == 'Infor Villaguay'
+        && request.resource.data.sourceUrl.matches('https://infor-villaguay[.]com/[^ ]+')
+        && (!('imageUrl' in request.resource.data)
+          || request.resource.data.imageUrl.matches('https://infor-villaguay[.]com/[^ ]+'))
+        && request.resource.data.status in ['draft', 'published'];
       allow update: if isAdmin() && validNews(request.resource.data)
         && request.resource.data.sourceUrl == resource.data.sourceUrl;
     }
@@ -687,9 +710,25 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid;
     }
 
-    // Import counters and diagnostics are written by the server service account.
     match /news_imports/{sourceId} {
+      function isCounter(value) {
+        return value is int && value >= 0 && value <= 20;
+      }
+
+      function validImportLog(data) {
+        let fields = ['ok', 'checkedAt', 'published', 'drafts', 'skipped', 'duplicates', 'errorMessage'];
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+          && data.ok is bool && data.checkedAt == request.time
+          && isCounter(data.published) && isCounter(data.drafts)
+          && isCounter(data.skipped) && isCounter(data.duplicates)
+          && data.duplicates <= data.skipped
+          && data.published + data.drafts + data.skipped <= 20
+          && isBoundedString(data.errorMessage, 0, 300);
+      }
+
       allow read: if isAdmin();
+      allow create, update: if sourceId == 'infor-villaguay' && canWriteNewsImport()
+        && validImportLog(request.resource.data);
     }
 
     match /promotions/{promotionId} {
