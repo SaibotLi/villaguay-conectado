@@ -5,7 +5,7 @@ import { lastNewsImport, listNews, newsCategories, retireNews, saveNews } from '
 import starterNews from './starterNews'
 import styles from './News.module.css'
 
-const blank = { title: '', summary: '', source: 'Infor Villaguay', sourceUrl: '', sourceDate: '', category: 'Comunidad' }
+const blank = { title: '', summary: '', source: 'Infor Villaguay', sourceUrl: '', imageUrl: '', sourceDate: '', category: 'Comunidad' }
 const labels = { draft: 'Borrador', published: 'Publicada', retired: 'Retirada' }
 
 export default function AdminNews() {
@@ -64,17 +64,26 @@ export default function AdminNews() {
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {lastImport && (
-        <p className={styles.meta}>
-          Infor Villaguay · {lastImport.checkedAt.toDate().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })} ·{' '}
-          {lastImport.ok ? `${lastImport.created} borradores nuevos` : 'La importación no se completó. Podés cargar enlaces manualmente.'}
-        </p>
+        <section className={styles.card} aria-label="Última importación">
+          <h2>Última importación · Infor Villaguay</h2>
+          <p className={styles.meta}>
+            {lastImport.checkedAt.toDate().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}
+            {' · '}{lastImport.ok ? 'OK' : 'Error'}
+          </p>
+          <p>
+            {lastImport.published ?? 0} publicadas · {lastImport.drafts ?? lastImport.created ?? 0} en revisión ·{' '}
+            {lastImport.skipped ?? lastImport.duplicates ?? 0} omitidas ({lastImport.duplicates ?? 0} duplicadas)
+          </p>
+          {!lastImport.ok && <p>{lastImport.errorMessage || 'La importación no se completó.'}</p>}
+        </section>
       )}
       <form className={styles.form} onSubmit={submit}>
         <h2>{values.id ? 'Editar noticia' : 'Nueva noticia'}</h2>
         <label>Título<input {...field('title')} maxLength={180} /></label>
-        <label>Resumen propio<textarea {...field('summary')} rows={4} maxLength={500} /></label>
+        <label>Resumen para publicar<textarea {...field('summary')} required={false} rows={4} maxLength={500} /></label>
         <label>Medio<input {...field('source')} maxLength={100} /></label>
         <label>Enlace original<input {...field('sourceUrl')} type="url" maxLength={1600} readOnly={Boolean(values.id)} /></label>
+        <label>Imagen (opcional)<input {...field('imageUrl')} value={values.imageUrl || ''} required={false} type="url" maxLength={1600} /></label>
         <label>Fecha en el medio<input {...field('sourceDate')} type="date" /></label>
         <label>Categoría<select {...field('category')}>{newsCategories.map((category) => <option key={category}>{category}</option>)}</select></label>
         <div className={styles.actions}>

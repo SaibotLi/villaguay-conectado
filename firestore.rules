@@ -660,9 +660,12 @@ service cloud.firestore {
     match /news/{newsId} {
       function validNews(data) {
         let fields = ['title', 'summary', 'source', 'sourceUrl', 'sourceDate', 'category', 'status', 'updatedAt'];
-        return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        return data.keys().hasAll(fields) && data.keys().hasOnly(fields.concat(['imageUrl']))
           && isBoundedString(data.title, 1, 180)
-          && isBoundedString(data.summary, 1, 500)
+          && isBoundedString(data.summary, 0, 500)
+          && (data.status != 'published' || data.summary.size() > 0)
+          && (!('imageUrl' in data) || (isBoundedString(data.imageUrl, 0, 1600)
+            && (data.imageUrl == '' || data.imageUrl.matches('https://[^ ]+'))))
           && isBoundedString(data.source, 1, 100)
           && isBoundedString(data.sourceUrl, 1, 1600)
           && data.sourceUrl.matches('https?://[^ ]+')
@@ -684,6 +687,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerUid == request.auth.uid;
     }
 
+    // Import counters and diagnostics are written by the server service account.
     match /news_imports/{sourceId} {
       allow read: if isAdmin();
     }

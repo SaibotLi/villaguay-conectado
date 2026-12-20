@@ -29,16 +29,26 @@ export async function saveNews(values, status, id) {
   const sourceUrl = url.href
   if (url.pathname !== '/') url.pathname = url.pathname.replace(/\/+$/, '')
   const canonicalUrl = url.href
+  const imageUrl = (values.imageUrl || '').trim()
+  if (imageUrl) {
+    const image = new URL(imageUrl)
+    if (image.protocol !== 'https:' || image.username || image.password || image.href.length > 1600) {
+      throw new Error('Ingresá una URL HTTPS válida para la imagen.')
+    }
+  }
   const changes = {
     title: values.title.trim(),
     summary: values.summary.trim(),
     source: values.source.trim(),
     sourceDate: values.sourceDate,
     category: values.category,
+    imageUrl,
     status,
     updatedAt: serverTimestamp(),
   }
-  if (!changes.title || !changes.summary || !changes.source) throw new Error('Completá el título, el resumen y el medio.')
+  if (!changes.title || !changes.source || (status === 'published' && !changes.summary)) {
+    throw new Error('Completá el título y el medio. Para publicar también hace falta un resumen.')
+  }
   if (id) return updateDoc(doc(news, id), changes)
 
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalUrl))

@@ -9,6 +9,7 @@ import starterNews from './starterNews'
 import styles from './News.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', dateStyle: 'medium' })
+const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })
 const photoFiles = [
   'WhatsApp-Image-2026-12-19-at-10.30.55-768x1018.jpeg',
   'WhatsApp-Image-2026-12-19-at-09.15.52-1-768x1021.jpeg',
@@ -24,7 +25,7 @@ const sourcePhotos = new Map(starterNews.map((item, index) => [
 
 function NewsCard({ item, compact, lead = false }) {
   const Heading = compact ? 'h3' : 'h2'
-  const photo = compact ? null : sourcePhotos.get(articleKey(item.sourceUrl))
+  const photo = compact ? null : (item.imageUrl || sourcePhotos.get(articleKey(item.sourceUrl)))
   const [failedPhoto, setFailedPhoto] = useState(null)
   return (
     <article className={lead ? `${styles.card} ${styles.lead}` : styles.card}>
@@ -37,7 +38,7 @@ function NewsCard({ item, compact, lead = false }) {
           loading={lead ? 'eager' : 'lazy'}
           decoding="async"
           referrerPolicy="no-referrer"
-          style={{ width: '100%', height: 'auto', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }}
+          className={styles.articleImage}
           onError={() => setFailedPhoto(photo)}
         />
       )}
@@ -55,6 +56,7 @@ function NewsCard({ item, compact, lead = false }) {
 export default function News({ compact = false }) {
   const [items, setItems] = useState(null)
   const [failed, setFailed] = useState(false)
+  const [today] = useState(() => localDate.format(new Date()))
   useEffect(() => {
     let active = true
     listNews({ size: compact ? 3 : 30 }).then((result) => {
@@ -66,6 +68,8 @@ export default function News({ compact = false }) {
   }, [compact])
 
   const visibleItems = failed ? starterNews.slice(0, compact ? 3 : undefined) : items
+  const latestDate = visibleItems?.[0]?.sourceDate
+  const stale = latestDate && Date.parse(today) - Date.parse(latestDate) >= 3 * 86400000
   if (compact && !visibleItems?.length) return null
   const Heading = compact ? 'h2' : 'h1'
 
@@ -81,6 +85,9 @@ export default function News({ compact = false }) {
           Selección inicial de noticias. Para consultar las últimas publicaciones, visitá{' '}
           <a href="https://infor-villaguay.com/" target="_blank" rel="noopener noreferrer">Infor Villaguay</a>.
         </p>
+      )}
+      {!compact && stale && (
+        <p className={styles.meta}>Última actualización: <time dateTime={latestDate}>{dateFormat.format(new Date(latestDate))}</time>.</p>
       )}
       {!failed && items === null && <p role="status">Cargando noticias…</p>}
       {items?.length === 0 && <p>Todavía no hay noticias publicadas.</p>}

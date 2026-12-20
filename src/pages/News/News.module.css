@@ -45,8 +45,10 @@
 .newsFeed .sponsored .category { background: #f5e7cf; }
 .lead { padding: clamp(18px, 3vw, 32px); }
 .lead h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.articleImage { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); }
 
 @media (min-width: 900px) {
   .editorialTop:has(.editorialSide > *) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
   .editorialGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .editorialSide .promotions { grid-row: 1; }
 }
