@@ -177,7 +177,14 @@ export function normalizeBaseCatalogEntry(raw) {
   const id = String(raw?.id ?? '').trim()
   const mapsStatus = VALID_MAPS_STATUS.has(raw?.mapsStatus) ? raw.mapsStatus : 'search'
   const mapsUrl = String(raw?.mapsUrl ?? '').trim()
-  const coords = mapsStatus === 'coordinates' ? extractCoordinatesFromMapsUrl(mapsUrl) : { latitude: '', longitude: '' }
+  const rawCoords = isValidCoordinatePair(raw?.latitude, raw?.longitude)
+    ? { latitude: String(raw.latitude).trim(), longitude: String(raw.longitude).trim() }
+    : null
+  const coords = rawCoords
+    ? rawCoords
+    : mapsStatus === 'coordinates'
+      ? extractCoordinatesFromMapsUrl(mapsUrl)
+      : { latitude: '', longitude: '' }
   const instagram = normalizeInstagramUrl(raw?.instagram ?? '')
   const phone = String(raw?.phone ?? '').trim()
   const hours = parseHoursInput(raw?.hours)

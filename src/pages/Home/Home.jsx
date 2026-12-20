@@ -3,14 +3,17 @@ import News from '../News/News'
 import {
   Building2,
   CalendarDays,
+  Clock,
   ExternalLink,
   HeartPulse,
+  Newspaper,
   Phone,
   PlusCircle,
   Store,
 } from 'lucide-react'
 import { useEvents } from '../../hooks/useEvents'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
+import { formatDayHeading, getArgentinaTodayIso, sortEventsByFilter } from '../../utils/dateUtils'
 import EventCard from '../../components/event/EventCard'
 import Button from '../../components/ui/Button/Button'
 import PwaInstallCta from '../../components/ui/PwaInstallCta/PwaInstallCta'
@@ -24,7 +27,11 @@ const RECENT_EVENTS_LIMIT = 3
 
 function Home() {
   const { events, loading, error } = useEvents()
-  const recentEvents = events.slice(0, RECENT_EVENTS_LIMIT)
+  const todayIso = getArgentinaTodayIso()
+  const todayLabel = formatDayHeading(todayIso)
+  const todayEventsCount = events.filter((event) => event.date === todayIso).length
+  const upcomingSorted = sortEventsByFilter(events, 'upcoming', todayIso)
+  const recentEvents = (upcomingSorted.length ? upcomingSorted : events).slice(0, RECENT_EVENTS_LIMIT)
 
   useDocumentTitle('Inicio')
 
@@ -98,7 +105,79 @@ function Home() {
         </div>
       </section>
 
-      {/* SECCIÓN 2 - ASÍ FUNCIONA VILLAGUAYCONECTADO */}
+      {/* TIRA RÁPIDA — HOY EN VILLAGUAY */}
+      <section className={styles.todayStrip} aria-label="Hoy en Villaguay">
+        <div className={styles.todayInfo}>
+          <span className={styles.todayEyebrow}>Hoy en Villaguay</span>
+          <strong className={styles.todayTitle}>{todayLabel}</strong>
+          <span className={styles.todayStatus}>
+            {loading
+              ? 'Actualizando agenda…'
+              : todayEventsCount > 0
+                ? `${todayEventsCount} ${todayEventsCount === 1 ? 'evento programado' : 'eventos programados'} para hoy`
+                : 'Comercios, agenda y noticias locales'}
+          </span>
+        </div>
+        <div className={styles.todayActions}>
+          <Link to="/servicios?abierto=1" className={styles.todayChip}>
+            <Clock size={15} aria-hidden="true" />
+            <span>Abierto ahora</span>
+          </Link>
+          <Link to="/eventos" className={styles.todayChip}>
+            <CalendarDays size={15} aria-hidden="true" />
+            <span>Agenda</span>
+          </Link>
+          <Link to="/noticias" className={styles.todayChip}>
+            <Newspaper size={15} aria-hidden="true" />
+            <span>Noticias</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* SECCIÓN 2 — EVENTOS RECIENTES Y PRÓXIMOS */}
+      <section className={styles.recentEvents} aria-labelledby="recent-events-heading">
+        <div className={styles.recentEventsHeader}>
+          <div>
+            <p className={styles.eyebrow}>Agenda comunitaria</p>
+            <h2 id="recent-events-heading">Próximos eventos y recientes</h2>
+          </div>
+          <Link to="/eventos" className={styles.link}>
+            Ver todos
+          </Link>
+        </div>
+
+        {loading && <p className={styles.message}>Cargando eventos...</p>}
+
+        {!loading && error && (
+          <p className={styles.message}>
+            Ocurrió un problema al cargar los eventos. Intentá nuevamente en unos minutos.
+          </p>
+        )}
+
+        {!loading && !error && recentEvents.length === 0 && (
+          <p className={styles.message}>
+            Todavía no hay eventos publicados. Volvé pronto.
+          </p>
+        )}
+
+        {!loading && !error && recentEvents.length > 0 && (
+          <ul className={styles.recentEventsList}>
+            {recentEvents.map((event) => (
+              <li key={event.id} className={styles.recentEventsItem}>
+                <EventCard event={event} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* SECCIÓN 3 — ÚLTIMAS NOTICIAS */}
+      <News compact />
+
+      {/* SECCIÓN PWA — CTA CONTEXTUAL DE INSTALACIÓN (aparece únicamente si la app puede instalarse) */}
+      <PwaInstallCta />
+
+      {/* SECCIÓN 4 - ASÍ FUNCIONA VILLAGUAYCONECTADO */}
       <section className={styles.howItWorks} aria-labelledby="how-it-works-heading">
         <div className={styles.sectionHeader}>
           <p className={styles.eyebrow}>Todo en un mismo lugar</p>
@@ -179,47 +258,6 @@ function Home() {
           </article>
         </div>
       </section>
-
-      {/* SECCIÓN PWA — CTA CONTEXTUAL DE INSTALACIÓN (aparece únicamente si la app puede instalarse) */}
-      <PwaInstallCta />
-
-      {/* SECCIÓN 3 — EVENTOS RECIENTES */}
-      <section className={styles.recentEvents} aria-labelledby="recent-events-heading">
-        <div className={styles.recentEventsHeader}>
-          <div>
-            <p className={styles.eyebrow}>Agenda comunitaria</p>
-            <h2 id="recent-events-heading">Eventos recientemente publicados</h2>
-          </div>
-          <Link to="/eventos" className={styles.link}>
-            Ver todos
-          </Link>
-        </div>
-
-        {loading && <p className={styles.message}>Cargando eventos...</p>}
-
-        {!loading && error && (
-          <p className={styles.message}>
-            Ocurrió un problema al cargar los eventos. Intentá nuevamente en unos minutos.
-          </p>
-        )}
-
-        {!loading && !error && recentEvents.length === 0 && (
-          <p className={styles.message}>
-            Todavía no hay eventos publicados. Volvé pronto.
-          </p>
-        )}
-
-        {!loading && !error && recentEvents.length > 0 && (
-          <ul className={styles.recentEventsList}>
-            {recentEvents.map((event) => (
-              <li key={event.id} className={styles.recentEventsItem}>
-                <EventCard event={event} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <News compact />
     </div>
   )
 }
