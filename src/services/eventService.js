@@ -32,7 +32,7 @@ function mapEventDocument(eventDocument) {
 		recurrence: data.recurrence || 'none',
 		recurrenceDays: data.recurrenceDays || [],
 		recurrenceUntil: data.recurrenceUntil || '',
-		imageUrl: data.imageUrl,
+		imageUrl: (data.imageUrl || data.flyerUrl || data.image || '').trim(),
 		businessId: data.businessId || '',
 		businessName: data.businessName || '',
 		status: data.status,
