@@ -26,6 +26,22 @@ test('supports overnight bar hours, 24h schedules, and missing/unparseable hours
   assert.equal(getServiceOpenStatus(barHours, new Date('2026-12-27T05:30:00Z')), 'closed')
 
   assert.equal(isServiceOpenNow(['Abierto las 24 horas'], new Date('2026-12-22T06:00:00Z')), true)
+  assert.equal(
+    isServiceOpenNow(['Todos los días 08:00–22:00'], new Date('2026-12-20T11:30:00Z')),
+    true,
+  )
+  assert.equal(
+    getServiceOpenStatus(['Domingos a viernes 09:00–20:00', 'Sábados cerrado'], new Date('2026-12-26T15:00:00Z')),
+    'closed',
+  )
+  assert.equal(
+    getServiceOpenStatus(['Miércoles a lunes 09:30–19:30', 'Martes cerrado'], new Date('2026-12-22T15:00:00Z')),
+    'closed',
+  )
+  assert.equal(
+    getServiceOpenStatus(['Miércoles a lunes 09:30–19:30', 'Martes cerrado'], new Date('2026-12-20T15:00:00Z')),
+    'open',
+  )
   assert.equal(getServiceOpenStatus([]), null)
   assert.equal(getServiceOpenStatus(['Consultar por WhatsApp']), null)
 })

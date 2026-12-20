@@ -14,6 +14,7 @@ import {
 import { useEvents } from '../../hooks/useEvents'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import { formatDayHeading, getArgentinaTodayIso, sortEventsByFilter } from '../../utils/dateUtils'
+import { addDays, expandEvents } from '../../utils/recurrence'
 import EventCard from '../../components/event/EventCard'
 import Button from '../../components/ui/Button/Button'
 import PwaInstallCta from '../../components/ui/PwaInstallCta/PwaInstallCta'
@@ -29,9 +30,10 @@ function Home() {
   const { events, loading, error } = useEvents()
   const todayIso = getArgentinaTodayIso()
   const todayLabel = formatDayHeading(todayIso)
-  const todayEventsCount = events.filter((event) => event.date === todayIso).length
-  const upcomingSorted = sortEventsByFilter(events, 'upcoming', todayIso)
-  const recentEvents = (upcomingSorted.length ? upcomingSorted : events).slice(0, RECENT_EVENTS_LIMIT)
+  const expandedEvents = expandEvents(events, addDays(todayIso, -90), addDays(todayIso, 90))
+  const todayEventsCount = expandedEvents.filter((event) => event.date === todayIso).length
+  const orderedEvents = sortEventsByFilter(expandedEvents, 'all', todayIso)
+  const recentEvents = orderedEvents.slice(0, RECENT_EVENTS_LIMIT)
 
   useDocumentTitle('Inicio')
 

@@ -546,6 +546,9 @@ function Services() {
   }
 
   const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean)
+  const servicesWithHoursCount = services.filter(
+    (entry) => getServiceOpenStatus(entry.hours) !== null,
+  ).length
   const results = services.filter((entry) => {
     if (category && entry.category !== category) return false
     if (openNow && !isServiceOpenNow(entry.hours)) return false
@@ -676,15 +679,23 @@ function Services() {
             </ul>
           ) : (
             <EmptyState
-              title="No encontramos servicios con esos filtros"
-              description="Probá otro nombre, dirección o rubro."
+              title={
+                openNow
+                  ? 'No hay comercios abiertos en este momento con horario cargado'
+                  : 'No encontramos servicios con esos filtros'
+              }
+              description={
+                openNow
+                  ? `Todavía solo ${servicesWithHoursCount} fichas tienen horarios cargados. Podés quitar el filtro para ver todo el directorio.`
+                  : 'Probá otro nombre, dirección o rubro.'
+              }
             >
               {(query || category || openNow) && (
                 <Button
                   variant="secondary"
                   onClick={() => updateFilters({ q: '', rubro: '', abierto: '', pagina: '' })}
                 >
-                  Limpiar filtros
+                  {openNow && !query && !category ? 'Ver todos los servicios' : 'Limpiar filtros'}
                 </Button>
               )}
             </EmptyState>
