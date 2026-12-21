@@ -139,6 +139,10 @@ export default function AdminNews() {
   }
 
   function approveDraft(item) {
+    if (!item.imageUrl?.trim()) {
+      openEditor(item, 'Agregá una imagen antes de publicar esta nota.')
+      return
+    }
     if (!item.summary?.trim()) {
       openEditor(item, 'Agregá un resumen breve antes de publicar esta nota.')
       return
@@ -337,7 +341,7 @@ export default function AdminNews() {
           </div>
           <label>Enlace original<input {...field('sourceUrl')} type="url" maxLength={1600} readOnly={Boolean(values.id)} /></label>
           <div className={styles.formRow}>
-            <label>Imagen (opcional)<input {...field('imageUrl')} value={values.imageUrl || ''} required={false} type="url" maxLength={1600} /></label>
+            <label>Imagen (obligatoria para publicar)<input {...field('imageUrl')} value={values.imageUrl || ''} required={false} type="url" maxLength={1600} /></label>
             <label>Categoría<select {...field('category')}>{newsCategories.map((category) => <option key={category}>{category}</option>)}</select></label>
           </div>
           <div className={styles.actions}>

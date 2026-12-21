@@ -109,10 +109,11 @@ export function parseNewsFeed(xml, source = newsSources[0]) {
     const content = value(item, 'content:encoded')
     const text = normalize(`${title} ${description} ${categories} ${content}`)
     const clearlyLocal = /\bvillaguay\b/.test(normalize(title)) || /\b(?:en|de|municipalidad de|ciudad de) villaguay\b/.test(normalize(description))
-    const status = clearlyLocal && !elsewhere.test(text) && !sensitive.test(text) ? 'published' : 'draft'
-    const reason = status === 'published' ? 'Mención local explícita sin señales sensibles.'
-      : sensitive.test(text) ? 'Contenido sensible o policial.' : 'Localidad ambigua o ajena.'
     const imageUrl = feedImage(item, source)
+    const status = imageUrl && clearlyLocal && !elsewhere.test(text) && !sensitive.test(text) ? 'published' : 'draft'
+    const reason = status === 'published' ? 'Mención local explícita sin señales sensibles.'
+      : !imageUrl ? 'Falta una imagen de la fuente.'
+        : sensitive.test(text) ? 'Contenido sensible o policial.' : 'Localidad ambigua o ajena.'
     return {
       title, sourceUrl, canonicalUrl: url.href, sourceDate: localDate.format(date),
       category: /policial/i.test(categories) ? 'Policiales' : 'Comunidad',

@@ -38,6 +38,9 @@ export async function saveNews(values, status, id) {
   if (url.pathname !== '/') url.pathname = url.pathname.replace(/\/+$/, '')
   const canonicalUrl = url.href
   const imageUrl = (values.imageUrl || '').trim()
+  if (status === 'published' && !imageUrl) {
+    throw new Error('Agregá una imagen antes de publicar la noticia.')
+  }
   if (imageUrl) {
     const image = new URL(imageUrl)
     if (image.protocol !== 'https:' || image.username || image.password || image.href.length > 1600) {

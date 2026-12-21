@@ -697,7 +697,8 @@ service cloud.firestore {
         return data.keys().hasAll(fields) && data.keys().hasOnly(fields.concat(['imageUrl']))
           && isBoundedString(data.title, 1, 180)
           && isBoundedString(data.summary, 0, 500)
-          && (data.status != 'published' || data.summary.size() > 0)
+          && (data.status != 'published' || (data.summary.size() > 0
+            && 'imageUrl' in data && data.imageUrl is string && data.imageUrl.size() > 0))
           && (!('imageUrl' in data) || (isBoundedString(data.imageUrl, 0, 1600)
             && (data.imageUrl == '' || data.imageUrl.matches('https://[^ ]+'))))
           && isBoundedString(data.source, 1, 100)
