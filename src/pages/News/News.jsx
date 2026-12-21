@@ -34,7 +34,7 @@ function formatSourceDate(value) {
 
 function NewsCard({ item, compact, lead = false }) {
   const Heading = compact ? 'h3' : 'h2'
-  const photo = compact ? null : (item.imageUrl || sourcePhotos.get(articleKey(item.sourceUrl)))
+  const photo = item.imageUrl || sourcePhotos.get(articleKey(item.sourceUrl))
   const [failedPhoto, setFailedPhoto] = useState(null)
   const showPhoto = Boolean(photo && photo !== failedPhoto)
   const formattedDate = formatSourceDate(item.sourceDate)
