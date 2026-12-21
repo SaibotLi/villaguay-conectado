@@ -17,6 +17,25 @@ import {
 const require = createRequire(import.meta.url)
 const realCatalog = require('../src/data/services.json')
 
+test('preserves a confirmed Maps profile while saving its pin coordinates', () => {
+  const values = {
+    name: 'Doble Click',
+    mapsStatus: 'profile',
+    mapsUrl: 'https://www.google.com/maps/place/Doble+Click+Villaguay',
+    latitude: '-31.867332',
+    longitude: '-59.027632',
+  }
+
+  assert.deepEqual(validateBusinessForm(values), {})
+  assert.ok(validateBusinessForm({ ...values, longitude: '' }).coordinates)
+
+  const { publicPayload } = buildBusinessPayloads(values, { id: '785', userUid: 'admin' })
+  assert.equal(publicPayload.mapsStatus, 'profile')
+  assert.equal(publicPayload.mapsUrl, values.mapsUrl)
+  assert.equal(publicPayload.latitude, values.latitude)
+  assert.equal(publicPayload.longitude, values.longitude)
+})
+
 test('preserves Isolina (00), 3240 Bar (01) and Doble Click (785) from base catalog without origin data and filters base drafts from public view', () => {
   const publicMerged = mergeServiceDirectory(realCatalog, [], {}, { includeDrafts: false, includeRetired: false })
   const adminMerged = mergeServiceDirectory(realCatalog, [], {}, { includeDrafts: true, includeRetired: true })

@@ -4,7 +4,7 @@ import { LocateFixed } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { trackServiceAction } from '../../services/metricsService'
-import { isValidCoordinatePair } from '../../utils/serviceDirectory'
+import { CONFIRMED_MAPS_STATUSES, extractCoordinatesFromMapsUrl, isValidCoordinatePair } from '../../utils/serviceDirectory'
 import { getServiceOpenStatus } from '../../utils/serviceHours'
 import styles from './ServicesMap.module.css'
 
@@ -26,46 +26,28 @@ const USER_PIN_ICON = L.divIcon({
 })
 
 function resolveServiceCoordinates(service) {
-  if (isValidCoordinatePair(service?.latitude, service?.longitude)) {
-    return {
-      lat: Number(service.latitude),
-      lng: Number(service.longitude),
-    }
-  }
+  if (!CONFIRMED_MAPS_STATUSES.has(service.mapsStatus)) return null
 
-  const rawUrl = String(service?.mapsUrl || '')
-  if (!rawUrl) return null
+  const { latitude, longitude } = service.mapsStatus === 'coordinates' &&
+    !isValidCoordinatePair(service.latitude, service.longitude)
+    ? extractCoordinatesFromMapsUrl(service.mapsUrl)
+    : service
 
-  const decoded = decodeURIComponent(rawUrl)
-  const patterns = [
-    /[?&](?:query|q)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/,
-    /@(-?\d+\.\d+),(-?\d+\.\d+)/,
-    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
-  ]
-
-  for (const pattern of patterns) {
-    const match = decoded.match(pattern)
-    if (match && isValidCoordinatePair(match[1], match[2])) {
-      return {
-        lat: Number(match[1]),
-        lng: Number(match[2]),
-      }
-    }
-  }
-
-  return null
+  return isValidCoordinatePair(latitude, longitude)
+    ? { lat: Number(latitude), lng: Number(longitude) }
+    : null
 }
 
-function buildDirectionsUrl(service, coords) {
-  if (service?.mapsUrl) return service.mapsUrl
-  return `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}`
+function buildDirectionsUrl({ lat, lng }) {
+  return 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng
 }
 
-function ServicesMap({ services = [] }) {
+function ServicesMap({ services, searchParams, onShowList }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const layerRef = useRef(null)
   const userLayerRef = useRef(null)
+  const markersRef = useRef(new Map())
   const navigate = useNavigate()
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState('')
@@ -98,8 +80,11 @@ function ServicesMap({ services = [] }) {
     layerRef.current = L.layerGroup().addTo(map)
     userLayerRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
+    const sizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: false }))
+    sizeObserver.observe(containerRef.current)
 
     return () => {
+      sizeObserver.disconnect()
       map.remove()
       mapRef.current = null
       layerRef.current = null
@@ -113,6 +98,8 @@ function ServicesMap({ services = [] }) {
     if (!map || !layer) return
 
     layer.clearLayers()
+    const markers = markersRef.current
+    markers.clear()
 
     if (mappableServices.length === 0) {
       map.setView(VILLAGUAY_CENTER, 15)
@@ -170,13 +157,14 @@ function ServicesMap({ services = [] }) {
       linkBtn.className = styles.popupButton
       linkBtn.textContent = 'Ver ficha'
       linkBtn.addEventListener('click', () => {
-        navigate(`/servicios/${encodeURIComponent(service.id)}`)
+        const path = '/servicios/' + encodeURIComponent(service.id)
+        navigate(searchParams ? path + '?' + searchParams : path)
       })
       actionsEl.appendChild(linkBtn)
 
       const dirLink = document.createElement('a')
       dirLink.className = styles.popupSecondaryButton
-      dirLink.href = buildDirectionsUrl(service, coords)
+      dirLink.href = buildDirectionsUrl(coords)
       dirLink.target = '_blank'
       dirLink.rel = 'noreferrer'
       dirLink.textContent = 'Cómo llegar'
@@ -187,7 +175,10 @@ function ServicesMap({ services = [] }) {
 
       popupNode.appendChild(actionsEl)
 
-      L.marker([lat, lng], { icon: PIN_ICON }).bindPopup(popupNode).addTo(layer)
+      const marker = L.marker([lat, lng], { icon: PIN_ICON, title: service.name })
+        .bindPopup(popupNode)
+        .addTo(layer)
+      markers.set(service.id, marker)
     }
 
     if (bounds.length === 1) {
@@ -195,7 +186,15 @@ function ServicesMap({ services = [] }) {
     } else {
       map.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 })
     }
-  }, [mappableServices, navigate])
+  }, [mappableServices, navigate, searchParams])
+
+  function showMarker(id) {
+    const marker = markersRef.current.get(id)
+    const map = mapRef.current
+    if (!marker || !map) return
+    map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16))
+    marker.openPopup()
+  }
 
   function handleLocateMe() {
     if (!navigator.geolocation) {
@@ -229,10 +228,13 @@ function ServicesMap({ services = [] }) {
     <div className={styles.wrapper}>
       <div className={styles.toolbar}>
         <p className={styles.caption} role="status">
-          {mappableServices.length === 0
-            ? 'Ninguno de los resultados actuales tiene coordenadas verificadas todavía. Cambiá a Lista para ver todos.'
-            : `Mostrando ${mappableServices.length} ${mappableServices.length === 1 ? 'ubicación verificada' : 'ubicaciones verificadas'} en el mapa.`}
+          {mappableServices.length} de {services.length} resultados con ubicación confirmada
         </p>
+        {mappableServices.length < services.length && (
+          <button type="button" className={styles.locateButton} onClick={onShowList}>
+            Ver todos en Lista
+          </button>
+        )}
         <button
           type="button"
           className={styles.locateButton}
@@ -244,11 +246,26 @@ function ServicesMap({ services = [] }) {
         </button>
       </div>
       {locationError ? <p className={styles.locationError}>{locationError}</p> : null}
-      <div
-        ref={containerRef}
-        className={styles.map}
-        aria-label="Mapa de servicios con ubicación verificada en Villaguay"
-      />
+      <div className={styles.layout}>
+        <div
+          ref={containerRef}
+          className={styles.map}
+          role="region"
+          aria-label="Mapa de servicios con ubicación confirmada en Villaguay"
+        />
+        {mappableServices.length > 0 && (
+          <ul className={styles.results} aria-label="Ubicaciones en el mapa">
+            {mappableServices.map(({ service }) => (
+              <li key={service.id}>
+                <button type="button" onClick={() => showMarker(service.id)}>
+                  <strong>{service.name}</strong>
+                  {service.address && <span>{service.address}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }

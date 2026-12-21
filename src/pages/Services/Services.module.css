@@ -113,6 +113,22 @@
   gap: 1rem;
 }
 
+.subcategories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.subcategories button {
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+}
+
+.subcategories button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+}
+
 .openNowButton {
   display: inline-flex;
   align-items: center;

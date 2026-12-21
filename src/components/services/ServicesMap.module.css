@@ -3,6 +3,71 @@
   gap: 0.65rem;
 }
 
+.layout {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.results {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  max-height: 12rem;
+  margin: 0;
+  padding: 0.4rem;
+  overflow: auto;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.results button {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem;
+  text-align: left;
+  font: inherit;
+  color: var(--color-text);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.results button:is(:hover, :focus-visible) {
+  background: var(--color-surface-alt);
+}
+
+.results span {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 850px) {
+  .layout:has(.results) {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr);
+  }
+
+  .layout .map {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .layout:not(:has(.results)) .map {
+    grid-column: 1;
+  }
+
+  .results {
+    grid-column: 1;
+    grid-row: 1;
+    max-height: clamp(340px, 56vh, 520px);
+  }
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

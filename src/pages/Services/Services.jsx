@@ -47,6 +47,12 @@ import {
 import styles from './Services.module.css'
 
 const PAGE_SIZE = 24
+const FOOD_CATEGORY = 'Gastronomía'
+const FOOD_TYPES = [
+  { id: 'bares', label: 'Bares', pattern: /\bbar(?:es)?\b/ },
+  { id: 'restaurantes', label: 'Restaurantes', pattern: /\b(?:resto|restaurante|comedor|parrilla)\b/ },
+  { id: 'cafeterias', label: 'Cafeterías', pattern: /\b(?:cafe|cafeteria)\b/ },
+]
 
 function Services() {
   const { id } = useParams()
@@ -59,6 +65,7 @@ function Services() {
   const service = id ? services.find((entry) => entry.id === id) : null
   const query = params.get('q') || ''
   const category = categories.includes(params.get('rubro')) ? params.get('rubro') : ''
+  const foodType = category === FOOD_CATEGORY ? FOOD_TYPES.find(({ id }) => id === params.get('subrubro')) : undefined
   const openNow = params.get('abierto') === '1'
   const viewMode = params.get('vista') === 'mapa' ? 'map' : 'list'
   const listUrl = `/servicios${params.size ? `?${params.toString()}` : ''}`
@@ -551,6 +558,7 @@ function Services() {
   ).length
   const results = services.filter((entry) => {
     if (category && entry.category !== category) return false
+    if (foodType && !foodType.pattern.test(normalizeSearchText(entry.name))) return false
     if (openNow && !isServiceOpenNow(entry.hours)) return false
     if (terms.length === 0) return true
     const searchable = normalizeSearchText(
@@ -615,7 +623,7 @@ function Services() {
           Rubro
           <select
             value={category}
-            onChange={(event) => updateFilters({ rubro: event.target.value, pagina: '' })}
+            onChange={(event) => updateFilters({ rubro: event.target.value, subrubro: '', pagina: '' })}
           >
             <option value="">Todos los rubros</option>
             {categories.map((entry) => (
@@ -636,8 +644,28 @@ function Services() {
         </button>
       </div>
 
+      {category === FOOD_CATEGORY && (
+        <div className={styles.subcategories} role="group" aria-label="Tipos de gastronomía">
+          {[{ id: '', label: 'Todos' }, ...FOOD_TYPES].map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              className={styles.viewButton}
+              aria-pressed={(foodType?.id || '') === id}
+              onClick={() => updateFilters({ subrubro: id, pagina: '' })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {viewMode === 'map' ? (
-        <ServicesMap services={results} />
+        <ServicesMap
+          services={results}
+          searchParams={params.toString()}
+          onShowList={() => updateFilters({ vista: '' })}
+        />
       ) : (
         <>
           <p className={styles.note} role="status">
@@ -691,7 +719,7 @@ function Services() {
               {(query || category || openNow) && (
                 <Button
                   variant="secondary"
-                  onClick={() => updateFilters({ q: '', rubro: '', abierto: '', pagina: '' })}
+                  onClick={() => updateFilters({ q: '', rubro: '', subrubro: '', abierto: '', pagina: '' })}
                 >
                   {openNow && !query && !category ? 'Ver todos los servicios' : 'Limpiar filtros'}
                 </Button>

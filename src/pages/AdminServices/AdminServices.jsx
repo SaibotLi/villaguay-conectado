@@ -39,6 +39,7 @@ import {
 } from '../../services/reportService'
 import { normalizeSearchText } from '../../utils/searchUtils'
 import {
+  CONFIRMED_MAPS_STATUSES,
   MAPS_STATUS_OPTIONS,
   buildMapsUrlForEntry,
   findPotentialDuplicates,
@@ -489,10 +490,10 @@ function AdminServices() {
         })
         setFormValues((previous) => ({
           ...previous,
-          mapsStatus: 'coordinates',
+          mapsStatus: CONFIRMED_MAPS_STATUSES.has(previous.mapsStatus) ? previous.mapsStatus : 'coordinates',
           latitude: lat,
           longitude: lng,
-          mapsUrl,
+          mapsUrl: previous.mapsStatus === 'profile' || previous.mapsStatus === 'listed' ? previous.mapsUrl : mapsUrl,
         }))
         setFormErrors((previous) => {
           const next = { ...previous }
@@ -969,11 +970,11 @@ function AdminServices() {
                   options={MAPS_STATUS_OPTIONS}
                 />
 
-                {formValues.mapsStatus === 'coordinates' ? (
+                {CONFIRMED_MAPS_STATUSES.has(formValues.mapsStatus) ? (
                   <div className={styles.coordsBlock}>
                     <div className={styles.twoCols}>
                       <FormField
-                        label="Latitud *"
+                        label={formValues.mapsStatus === 'coordinates' ? 'Latitud *' : 'Latitud del pin'}
                         name="latitude"
                         value={formValues.latitude}
                         onChange={handleFieldChange}
@@ -981,7 +982,7 @@ function AdminServices() {
                         error={formErrors.coordinates}
                       />
                       <FormField
-                        label="Longitud *"
+                        label={formValues.mapsStatus === 'coordinates' ? 'Longitud *' : 'Longitud del pin'}
                         name="longitude"
                         value={formValues.longitude}
                         onChange={handleFieldChange}

@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react'
+import { ExternalLink, Phone } from 'lucide-react'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import styles from './Services.module.css'
 
@@ -7,6 +7,14 @@ const emergencies = [
   ['Policía', '101'],
   ['Defensa Civil', '103'],
   ['Emergencias médicas · Hospital Santa Rosa', '107'],
+]
+
+const essentialServices = [
+  ['Hospital Santa Rosa · Central', '03455-421311'],
+  ['Hospital Santa Rosa · Maternidad', '03455-421220'],
+  ['ENERSA · Atención y reclamos (24 hs)', '0800-777-0080'],
+  ['Cooperativa de Servicios Públicos Villaguay', '03455-421963'],
+  ['Terminal Municipal de Ómnibus', '03455-421880'],
 ]
 
 const municipal = [
@@ -24,6 +32,7 @@ function UsefulContacts() {
   useDocumentTitle('Teléfonos útiles')
   const groups = [
     { name: 'Emergencias', contacts: emergencies, prefix: '' },
+    { name: 'Salud y servicios públicos', contacts: essentialServices, prefix: '' },
     { name: 'Municipalidad', contacts: municipal, prefix: '03455-' },
   ]
 
@@ -32,9 +41,26 @@ function UsefulContacts() {
       <header className={styles.pageHeader}>
         <div>
           <h1>Teléfonos útiles de Villaguay</h1>
-          <p>Números de emergencia y dependencias municipales para llamar en un toque.</p>
+          <p>Números de emergencia, salud, servicios y dependencias municipales para llamar en un toque.</p>
         </div>
       </header>
+
+      <section className={styles.detail} aria-label="Farmacia de turno">
+        <div className={styles.contactRow}>
+          <div className={styles.contactInfo}>
+            <strong>Farmacia de turno hoy</strong>
+            <span className={styles.contactNumber}>Consultá cuál está abierta ahora y las próximas fechas</span>
+          </div>
+          <a
+            className={styles.callButton}
+            href="https://farmaciasdeturnovillaguay.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink size={15} aria-hidden="true" /> Ver farmacia
+          </a>
+        </div>
+      </section>
 
       {groups.map(({ name, contacts, prefix }) => (
         <section className={styles.detail} key={name}>
@@ -42,7 +68,7 @@ function UsefulContacts() {
           <ul className={styles.contactList}>
             {contacts.map(([label, number]) => {
               const displayNumber = `${prefix}${number}`
-              const telHref = `tel:${prefix.replace('-', '')}${number}`
+              const telHref = `tel:${displayNumber.replace(/\D/g, '')}`
               return (
                 <li key={label} className={styles.contactRow}>
                   <div className={styles.contactInfo}>

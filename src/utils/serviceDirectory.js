@@ -33,6 +33,7 @@ export const MAPS_STATUS_OPTIONS = [
 ]
 
 const VALID_MAPS_STATUS = new Set(MAPS_STATUS_OPTIONS.map((option) => option.id))
+export const CONFIRMED_MAPS_STATUSES = new Set(['coordinates', 'profile', 'listed'])
 const VALID_BUSINESS_STATUS = new Set(['draft', 'published', 'retired'])
 
 const ADDRESS_BOILERPLATE_REGEX = /\b(e3240[a-z]{0,3}|cp\s*3240|3240|villaguay|entre\s+r[ií\s]*os|argentina)\b/gi
@@ -476,7 +477,7 @@ export function validateBusinessForm(values = {}) {
     errors.description = 'La descripción no puede superar los 1200 caracteres.'
   }
 
-  if (mapsStatus === 'coordinates') {
+  if (mapsStatus === 'coordinates' || (CONFIRMED_MAPS_STATUSES.has(mapsStatus) && (latitude || longitude))) {
     if (!isValidCoordinatePair(latitude, longitude)) {
       errors.coordinates = 'Ingresá latitud y longitud válidas (ej. -31.865435 y -59.027456).'
     }
@@ -523,8 +524,8 @@ export function buildBusinessPayloads(values, { id, status = 'published', userUi
   const address = String(values.address ?? '').trim()
   const hours = parseHoursInput(values.hoursText ?? values.hours ?? '')
   const mapsStatus = VALID_MAPS_STATUS.has(values.mapsStatus) ? values.mapsStatus : 'search'
-  const latitude = mapsStatus === 'coordinates' ? String(values.latitude ?? '').trim() : ''
-  const longitude = mapsStatus === 'coordinates' ? String(values.longitude ?? '').trim() : ''
+  const latitude = CONFIRMED_MAPS_STATUSES.has(mapsStatus) ? String(values.latitude ?? '').trim() : ''
+  const longitude = CONFIRMED_MAPS_STATUSES.has(mapsStatus) ? String(values.longitude ?? '').trim() : ''
   const mapsUrl = buildMapsUrlForEntry({
     name,
     address,
