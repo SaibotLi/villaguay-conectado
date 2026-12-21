@@ -88,6 +88,9 @@ function Admin() {
           <Button as={Link} to="/admin/servicios" variant="secondary"><Icon icon={Store} size={18} />Panel de servicios</Button>
           <Button as={Link} to="/admin/alquileres" variant="secondary">Panel de alquileres</Button>
           <Button as={Link} to="/admin/cine" variant="secondary">Panel de cine</Button>
+          <Button as={Link} to="/admin/comunidad" variant="secondary">Mascotas y perdidos</Button>
+          <Button as={Link} to="/admin/avisos" variant="secondary">Avisos ciudad</Button>
+          <Button as={Link} to="/admin/historia" variant="secondary">Generar historia</Button>
           <Button as={Link} to="/admin/noticias" variant="secondary">Panel de noticias</Button>
           <Button as={Link} to="/admin/destacados" variant="secondary">Panel de destacados</Button>
           <Button as={Link} to="/proponer-evento" variant="primary"><Icon icon={Plus} size={18} />Nueva propuesta</Button>

@@ -820,6 +820,44 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /city_alerts/{alertId} {
+      allow read: if resource.data.active == true || isAdmin();
+
+      allow create, update: if isAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.level in ['info', 'warning', 'error']
+        && request.resource.data.active is bool;
+
+      allow delete: if isAdmin();
+    }
+
+    match /community_posts/{postId} {
+      allow read: if resource.data.status == 'approved'
+        || isAdmin()
+        || (isAuthenticated() && resource.data.createdBy == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.category in ['mascota-perdida', 'mascota-encontrada', 'adopcion', 'objeto']
+        && request.resource.data.contactPhone is string
+        && request.resource.data.contactPhone.size() >= 1
+        && request.resource.data.contactPhone.size() <= 60
+        && (request.resource.data.status == 'pending' || (isAdmin() && request.resource.data.status == 'approved'));
+
+      allow update: if isAdmin()
+        || (isAuthenticated()
+            && resource.data.createdBy == request.auth.uid
+            && request.resource.data.status == 'resolved'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

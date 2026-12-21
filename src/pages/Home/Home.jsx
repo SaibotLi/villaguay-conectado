@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import News from '../News/News'
+import { CityAlertsBanner, WeatherBadge } from '../../components/city/CityStatusStrip'
 import {
   Building2,
   CalendarDays,
@@ -8,6 +9,7 @@ import {
   ExternalLink,
   HeartPulse,
   Newspaper,
+  PawPrint,
   Phone,
   PlusCircle,
   Store,
@@ -113,6 +115,7 @@ function Home() {
         <div className={styles.todayInfo}>
           <span className={styles.todayEyebrow}>Hoy en Villaguay</span>
           <strong className={styles.todayTitle}>{todayLabel}</strong>
+          <WeatherBadge />
           <span className={styles.todayStatus}>
             {loading
               ? 'Actualizando agenda…'
@@ -134,12 +137,18 @@ function Home() {
             <Clapperboard size={15} aria-hidden="true" />
             <span>Cine</span>
           </Link>
+          <Link to="/comunidad" className={styles.todayChip}>
+            <PawPrint size={15} aria-hidden="true" />
+            <span>Perdidos</span>
+          </Link>
           <Link to="/noticias" className={styles.todayChip}>
             <Newspaper size={15} aria-hidden="true" />
             <span>Noticias</span>
           </Link>
         </div>
       </section>
+
+      <CityAlertsBanner />
 
       {/* SECCIÓN 2 — EVENTOS RECIENTES Y PRÓXIMOS */}
       <section className={styles.recentEvents} aria-labelledby="recent-events-heading">

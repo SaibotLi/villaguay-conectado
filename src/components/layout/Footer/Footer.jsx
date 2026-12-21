@@ -10,6 +10,7 @@ const navigationItems = [
   { to: '/servicios', label: 'Servicios' },
   { to: '/alquileres', label: 'Alquileres' },
   { to: '/cine', label: 'Cine' },
+  { to: '/comunidad', label: 'Mascotas y perdidos' },
   { to: '/telefonos-utiles', label: 'Teléfonos útiles' },
   { to: '/sobre', label: 'Sobre nosotros' },
   { to: '/contacto', label: 'Contacto' },

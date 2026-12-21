@@ -29,6 +29,10 @@ const AdminRentals = lazy(() => import('../pages/Rentals/AdminRentals'))
 const OpenNow = lazy(() => import('../pages/OpenNow/OpenNow'))
 const Cinema = lazy(() => import('../pages/Cinema/Cinema'))
 const AdminCinema = lazy(() => import('../pages/Cinema/AdminCinema'))
+const Community = lazy(() => import('../pages/Community/Community'))
+const AdminCommunity = lazy(() => import('../pages/Community/AdminCommunity'))
+const AdminAlerts = lazy(() => import('../pages/AdminAlerts/AdminAlerts'))
+const StoryGenerator = lazy(() => import('../pages/StoryGenerator/StoryGenerator'))
 
 function AppRouter() {
 	return (
@@ -46,6 +50,22 @@ function AppRouter() {
 				<Route path="admin/cine" element={
 					<ProtectedRoute requiredRole="admin">
 						<Suspense fallback={<p role="status">Cargando panel de cine…</p>}><AdminCinema /></Suspense>
+					</ProtectedRoute>
+				} />
+				<Route path="comunidad" element={<Suspense fallback={<p role="status">Cargando comunidad…</p>}><Community /></Suspense>} />
+				<Route path="admin/comunidad" element={
+					<ProtectedRoute requiredRole="admin">
+						<Suspense fallback={<p role="status">Cargando moderación…</p>}><AdminCommunity /></Suspense>
+					</ProtectedRoute>
+				} />
+				<Route path="admin/avisos" element={
+					<ProtectedRoute requiredRole="admin">
+						<Suspense fallback={<p role="status">Cargando avisos…</p>}><AdminAlerts /></Suspense>
+					</ProtectedRoute>
+				} />
+				<Route path="admin/historia" element={
+					<ProtectedRoute requiredRole="admin">
+						<Suspense fallback={<p role="status">Cargando generador…</p>}><StoryGenerator /></Suspense>
 					</ProtectedRoute>
 				} />
 				<Route path="telefonos-utiles" element={<UsefulContacts />} />
