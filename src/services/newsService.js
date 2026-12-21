@@ -1,4 +1,5 @@
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { newsSources } from '../data/newsSources'
 import { db } from '../firebase/firestore'
 
 export const newsCategories = ['Comunidad', 'Cultura', 'Deportes', 'Avisos', 'Policiales']
@@ -6,8 +7,10 @@ export const newsCategories = ['Comunidad', 'Cultura', 'Deportes', 'Avisos', 'Po
 const news = collection(db, 'news')
 
 export async function lastNewsImport() {
-  const snapshot = await getDoc(doc(db, 'news_imports', 'infor-villaguay'))
-  return snapshot.data()
+  return Promise.all(newsSources.map(async ({ id, name }) => {
+    const snapshot = await getDoc(doc(db, 'news_imports', id))
+    return { ...snapshot.data(), id, name }
+  }))
 }
 
 export async function listNews({ admin = false, size = 30 } = {}) {

@@ -84,3 +84,12 @@ Redactar términos propios con estos temas: rol del directorio y de los organiza
 - [MonitProp](https://monitprop.com/) · [MonitSystems](https://monitsystems.com/)
 - [Municipalidad de Villaguay](https://www.villaguay.gob.ar/contacto/) · [Farmacias de Turno Villaguay](https://farmaciasdeturnovillaguay.com/)
 - [Facturación de Firestore](https://firebase.google.com/docs/firestore/pricing?hl=es) · [Políticas de terceros de Perfil de Negocio de Google](https://support.google.com/business/answer/7353941) · [AAIP y derechos sobre datos personales](https://www.argentina.gob.ar/aaip/datospersonales/derechos)
+
+
+## Noticias con varias fuentes
+
+- Primera tanda: Infor Villaguay y Diario Villaguay por RSS, y AP Noticias desde su portada pública. Los RSS publican solo con señales locales claras y sin términos sensibles. AP Noticias entra a revisión porque se lee el listado HTML.
+- Una ejecución del cron procesa toda la tanda. El panel muestra fecha y resultados por medio. `/api/import-news?dryRun=1` con `Authorization: Bearer $CRON_SECRET` permite previsualizar la tanda y detectar URL ya registradas sin escribir.
+- Publicar las reglas de Firestore, comprobar la simulación en Vercel y habilitar `allowWrites` en `news_import_config/infor-villaguay` para activar los tres medios con la identidad técnica existente.
+- Imágenes: conservar las fotos opcionales provistas por RSS y permitidas por su origen, sin copiar archivos al almacenamiento. Evaluar Cloudflare para miniaturas autorizadas si las mediciones de rendimiento o disponibilidad lo justifican.
+- Siguiente mejora: evaluar El Pueblo y Noticias y Hechos por frescura y estabilidad, y agrupar coberturas del mismo hecho entre medios.

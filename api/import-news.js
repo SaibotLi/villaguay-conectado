@@ -1,6 +1,7 @@
 /* global process */
 import { createHash } from 'node:crypto'
-import { feedUrl, parseNewsFeed } from '../server/newsFeed.js'
+import { readNewsSource } from '../server/newsFeed.js'
+import { newsSources } from '../src/data/newsSources.js'
 
 const importerEmail = 'importador-noticias@villaguayconectado.com.ar'
 
@@ -39,64 +40,70 @@ export default async function handler(req, res) {
         ...(createOnly && { currentDocument: { exists: false } }),
       }],
     })
-    const metrics = { published: 0, drafts: 0, skipped: 0, duplicates: 0 }
-    const decisions = { published: [], drafts: [], skipped: [] }
-    const seen = new Set()
-    let errorMessage = ''
-    try {
-      const response = await fetch(feedUrl, { signal: AbortSignal.timeout(8000) })
-      if (!response.ok) throw new Error(`Infor Villaguay respondió HTTP ${response.status}.`)
-      const candidates = parseNewsFeed(await response.text()).map(({ canonicalUrl, reason, ...item }) => {
-        if (item.status === 'skipped') return { item, reason }
-        const id = createHash('sha256').update(canonicalUrl).digest('hex')
-        return { id, item, reason }
-      })
-      const existing = new Set()
-      if (dryRun) {
-        const names = [...new Set(candidates.filter(({ id }) => id).map(({ id }) => `projects/${project}/databases/(default)/documents/news/${id}`))]
-        if (names.length) {
-          const result = await request(`${docs}:batchGet`, { documents: names })
-          if (!result.ok) throw new Error(`No se pudieron comprobar los duplicados (HTTP ${result.status}).`)
-          for (const row of await result.json()) if (row.found) existing.add(row.found.name.split('/').at(-1))
-        }
-      }
-      for (const { id, item, reason } of candidates) {
-        const preview = { title: item.title, sourceUrl: item.sourceUrl, reason }
-        if (!id || seen.has(id) || existing.has(id)) {
-          metrics.skipped += 1
-          if (id) metrics.duplicates += 1
-          decisions.skipped.push(id ? { ...preview, reason: 'El documento ya existe o la URL está repetida.' } : preview)
-          continue
-        }
-        seen.add(id)
-        const bucket = item.status === 'published' ? 'published' : 'drafts'
+    const sources = await Promise.all(newsSources.map(async (source) => {
+      const metrics = { published: 0, drafts: 0, skipped: 0, duplicates: 0 }
+      const decisions = { published: [], drafts: [], skipped: [] }
+      const seen = new Set()
+      let errorMessage = ''
+      try {
+        const candidates = (await readNewsSource(source)).map(({ canonicalUrl, reason, ...item }) => {
+          if (item.status === 'skipped') return { item, reason }
+          const id = createHash('sha256').update(canonicalUrl).digest('hex')
+          return { id, item, reason }
+        })
+        const existing = new Set()
         if (dryRun) {
-          metrics[bucket] += 1
-          decisions[bucket].push(preview)
-          continue
+          const names = [...new Set(candidates.filter(({ id }) => id).map(({ id }) => `projects/${project}/databases/(default)/documents/news/${id}`))]
+          if (names.length) {
+            const result = await request(`${docs}:batchGet`, { documents: names })
+            if (!result.ok) throw new Error(`No se pudieron comprobar los duplicados (HTTP ${result.status}).`)
+            for (const row of await result.json()) if (row.found) existing.add(row.found.name.split('/').at(-1))
+          }
         }
-        const fields = Object.fromEntries(Object.entries({
-          ...item, source: 'Infor Villaguay',
-        }).map(([key, stringValue]) => [key, { stringValue }]))
-        const result = await write(`news/${id}`, fields, 'updatedAt', true)
-        if (result.status === 409 && (await result.json()).error?.status === 'ALREADY_EXISTS') {
-          metrics.duplicates += 1
-          metrics.skipped += 1
-        } else if (result.ok) metrics[bucket] += 1
-        else throw new Error(`Firestore rechazó una nota (HTTP ${result.status}).`)
+        for (const { id, item, reason } of candidates) {
+          const preview = { title: item.title, sourceUrl: item.sourceUrl, reason }
+          if (!id || seen.has(id) || existing.has(id)) {
+            metrics.skipped += 1
+            if (id) metrics.duplicates += 1
+            decisions.skipped.push(id ? { ...preview, reason: 'El documento ya existe o la URL está repetida.' } : preview)
+            continue
+          }
+          seen.add(id)
+          const bucket = item.status === 'published' ? 'published' : 'drafts'
+          if (dryRun) {
+            metrics[bucket] += 1
+            decisions[bucket].push(preview)
+            continue
+          }
+          const fields = Object.fromEntries(Object.entries({
+            ...item, source: source.name,
+          }).map(([key, stringValue]) => [key, { stringValue }]))
+          const result = await write(`news/${id}`, fields, 'updatedAt', true)
+          if (result.status === 409 && (await result.json()).error?.status === 'ALREADY_EXISTS') {
+            metrics.duplicates += 1
+            metrics.skipped += 1
+          } else if (result.ok) metrics[bucket] += 1
+          else throw new Error(`Firestore rechazó una nota (HTTP ${result.status}).`)
+        }
+      } catch (cause) {
+        errorMessage = cause.message || 'No se pudo consultar la fuente.'
       }
-    } catch (cause) {
-      errorMessage = cause.message || 'No se pudo consultar la fuente.'
-    }
-    const ok = !errorMessage
-    if (dryRun) return res.status(ok ? 200 : 502).json({ dryRun, ok, ...metrics, decisions, errorMessage })
-    const log = await write('news_imports/infor-villaguay', {
-      ok: { booleanValue: ok },
-      ...Object.fromEntries(Object.entries(metrics).map(([key, value]) => [key, { integerValue: String(value) }])),
-      errorMessage: { stringValue: errorMessage.slice(0, 300) },
-    }, 'checkedAt')
-    if (!log.ok) return res.status(502).json({ error: 'No se pudo guardar el estado de la importación.' })
-    return res.status(ok ? 200 : 502).json({ imported: ok, ...metrics, errorMessage })
+      if (!dryRun) {
+        try {
+          const log = await write(`news_imports/${source.id}`, {
+            ok: { booleanValue: !errorMessage },
+            ...Object.fromEntries(Object.entries(metrics).map(([key, value]) => [key, { integerValue: String(value) }])),
+            errorMessage: { stringValue: errorMessage.slice(0, 300) },
+          }, 'checkedAt')
+          if (!log.ok) throw new Error('Firestore rechazó el registro de importación.')
+        } catch {
+          errorMessage = [errorMessage, 'No se pudo guardar el registro de importación.'].filter(Boolean).join(' ')
+        }
+      }
+      return { id: source.id, name: source.name, ok: !errorMessage, ...metrics, errorMessage, ...(dryRun && { decisions }) }
+    }))
+    const ok = sources.every((source) => source.ok)
+    return res.status(ok ? 200 : 502).json({ ok, dryRun, sources })
   } catch {
     return res.status(502).json({ error: 'No se pudo completar la importación.' })
   }

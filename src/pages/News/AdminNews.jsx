@@ -63,20 +63,20 @@ export default function AdminNews() {
       </div>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      {lastImport && (
-        <section className={styles.card} aria-label="Última importación">
-          <h2>Última importación · Infor Villaguay</h2>
+      {lastImport?.map((entry) => (
+        <section className={styles.card} key={entry.id} aria-label={`Última importación de ${entry.name}`}>
+          <h2>Importación · {entry.name}</h2>
           <p className={styles.meta}>
-            {lastImport.checkedAt.toDate().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}
-            {' · '}{lastImport.ok ? 'OK' : 'Error'}
+            {entry.checkedAt ? entry.checkedAt.toDate().toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : 'Sin ejecuciones registradas'}
+            {entry.checkedAt && (entry.ok ? ' · OK' : ' · Error')}
           </p>
           <p>
-            {lastImport.published ?? 0} publicadas · {lastImport.drafts ?? lastImport.created ?? 0} en revisión ·{' '}
-            {lastImport.skipped ?? lastImport.duplicates ?? 0} omitidas ({lastImport.duplicates ?? 0} duplicadas)
+            {entry.published ?? 0} publicadas · {entry.drafts ?? entry.created ?? 0} en revisión ·{' '}
+            {entry.skipped ?? entry.duplicates ?? 0} omitidas ({entry.duplicates ?? 0} duplicadas)
           </p>
-          {!lastImport.ok && <p>{lastImport.errorMessage || 'La importación no se completó.'}</p>}
+          {entry.ok === false && <p>{entry.errorMessage || 'La importación no se completó.'}</p>}
         </section>
-      )}
+      ))}
       <form className={styles.form} onSubmit={submit}>
         <h2>{values.id ? 'Editar noticia' : 'Nueva noticia'}</h2>
         <label>Título<input {...field('title')} maxLength={180} /></label>

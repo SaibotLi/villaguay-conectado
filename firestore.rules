@@ -658,6 +658,23 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    function matchesNewsOrigin(data, source, pattern) {
+      return data.source == source && data.sourceUrl.matches(pattern)
+        && (!('imageUrl' in data) || data.imageUrl.matches(pattern));
+    }
+
+    function validNewsImportSource(data) {
+      return matchesNewsOrigin(data, 'Infor Villaguay', 'https://infor-villaguay[.]com/[^ ]+')
+        || (data.source == 'Diario Villaguay'
+          && data.sourceUrl.matches('https://www[.]diariovillaguayweb[.]com/[^ ]+')
+          && (!('imageUrl' in data)
+            || data.imageUrl.matches('https://www[.]diariovillaguayweb[.]com/[^ ]+')
+            || data.imageUrl.matches('https://blogger[.]googleusercontent[.]com/[^ ]+')))
+        || (data.source == 'AP Noticias'
+          && data.sourceUrl.matches('https://www[.]apnoticias[.]com[.]ar/secciones/ampliada[.]php[?][^ ]+')
+          && !('imageUrl' in data) && data.status == 'draft');
+    }
+
     function newsImporterConfig() {
       return get(/databases/$(database)/documents/news_import_config/infor-villaguay).data;
     }
@@ -696,10 +713,7 @@ service cloud.firestore {
       allow create: if isAdmin() && validNews(request.resource.data);
       allow create: if canWriteNewsImport() && newsId.matches('[a-f0-9]{64}')
         && validNews(request.resource.data)
-        && request.resource.data.source == 'Infor Villaguay'
-        && request.resource.data.sourceUrl.matches('https://infor-villaguay[.]com/[^ ]+')
-        && (!('imageUrl' in request.resource.data)
-          || request.resource.data.imageUrl.matches('https://infor-villaguay[.]com/[^ ]+'))
+        && validNewsImportSource(request.resource.data)
         && request.resource.data.status in ['draft', 'published'];
       allow update: if isAdmin() && validNews(request.resource.data)
         && request.resource.data.sourceUrl == resource.data.sourceUrl;
@@ -727,7 +741,7 @@ service cloud.firestore {
       }
 
       allow read: if isAdmin();
-      allow create, update: if sourceId == 'infor-villaguay' && canWriteNewsImport()
+      allow create, update: if sourceId in ['infor-villaguay', 'diario-villaguay', 'ap-noticias'] && canWriteNewsImport()
         && validImportLog(request.resource.data);
     }
 
