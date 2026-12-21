@@ -6,6 +6,7 @@ import useDocumentTitle from '../../hooks/useDocumentTitle'
 import EventImage from '../../components/EventImage/EventImage'
 import InterestButton from '../../components/event/InterestButton'
 import ShareButton from '../../components/event/ShareButton'
+import EventStoryButton from '../../components/event/EventStoryButton'
 import Button from '../../components/ui/Button/Button'
 import Icon from '../../components/ui/Icon/Icon'
 import { buildGoogleCalendarUrl } from '../../utils/googleCalendar'
@@ -198,6 +199,7 @@ function EventDetail() {
           <div className={styles.actions}>
             <InterestButton eventId={event.id} isPast={isPast && !isRecurring(event)} />
             <ShareButton title={event.title} eventId={event.id} occurrenceDate={event.occurrenceDate} />
+            {!isPast ? <EventStoryButton event={event} /> : null}
             {calendarUrl && !isPast ? (
               <Button
                 as="a"
