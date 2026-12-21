@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Cloud, CloudLightning, CloudRain, CloudSun, Info, Sun } from 'lucide-react'
+import { AlertTriangle, Cloud, CloudLightning, CloudRain, CloudSun, Droplets, Info, Sun } from 'lucide-react'
 import { listCityAlerts } from '../../services/cityAlertService'
 import { fetchVillaguayWeather } from '../../services/weatherService'
 import styles from './CityStatus.module.css'
@@ -10,6 +10,14 @@ const weatherIcons = {
   cloud: Cloud,
   rain: CloudRain,
   storm: CloudLightning,
+}
+
+const themeClasses = {
+  sun: styles.weatherSun,
+  partly: styles.weatherPartly,
+  cloud: styles.weatherCloud,
+  rain: styles.weatherRain,
+  storm: styles.weatherStorm,
 }
 
 export function WeatherBadge() {
@@ -25,14 +33,75 @@ export function WeatherBadge() {
 
   if (!weather) return null
   const IconComponent = weatherIcons[weather.kind] || Cloud
+  const themeClass = themeClasses[weather.kind] || styles.weatherCloud
 
   return (
-    <div className={styles.weatherPill} aria-label={`Clima en Villaguay: ${weather.temp} grados, ${weather.label}`}>
-      <IconComponent size={16} aria-hidden="true" />
-      <span className={styles.weatherTemp}>{weather.temp}°</span>
-      <span>{weather.label}</span>
-      {weather.min !== null && weather.max !== null && (
-        <span className={styles.weatherRange}>{weather.min}° / {weather.max}°</span>
+    <div
+      className={`${styles.weatherCard} ${themeClass}`}
+      aria-label={`Clima en Villaguay: ${weather.temp} grados, ${weather.label}`}
+    >
+      <div className={styles.weatherTop}>
+        <div className={styles.weatherHero}>
+          <span className={styles.weatherIconWrap}>
+            <IconComponent size={24} aria-hidden="true" />
+          </span>
+          <div>
+            <div className={styles.weatherTempLine}>
+              <strong className={styles.weatherTemp}>{weather.temp}°</strong>
+              <span className={styles.weatherCondition}>{weather.label}</span>
+            </div>
+            <div className={styles.weatherMeta}>
+              {weather.min !== null && weather.max !== null && (
+                <span>Mín {weather.min}° · Máx {weather.max}°</span>
+              )}
+              {weather.feelsLike !== null && weather.feelsLike !== weather.temp && (
+                <span>· Sensación {weather.feelsLike}°</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {weather.peakRain && (
+          <span className={styles.rainChip} title="Probabilidad máxima de lluvia en las próximas horas">
+            <Droplets size={14} aria-hidden="true" />
+            {weather.peakRain.prob}% · {weather.peakRain.hour}
+          </span>
+        )}
+      </div>
+
+      {weather.nextHours?.length > 0 && (
+        <div className={styles.hourlyStrip} aria-label="Pronóstico próximas horas">
+          {weather.nextHours.map((slot) => {
+            const SlotIcon = weatherIcons[slot.kind] || Cloud
+            return (
+              <div className={styles.hourlyItem} key={slot.time}>
+                <span className={styles.hourlyLabel}>{slot.hourLabel}</span>
+                <SlotIcon size={15} aria-hidden="true" />
+                <strong>{slot.temp}°</strong>
+                {slot.rainProb !== null && (
+                  <span className={slot.rainProb >= 40 ? styles.rainProbHigh : styles.rainProb}>
+                    {slot.rainProb}%
+                  </span>
+                )}
+              </div>
+            )
+          })}
+          {weather.tomorrow && (
+            <div className={`${styles.hourlyItem} ${styles.tomorrowItem}`}>
+              <span className={styles.hourlyLabel}>Mañana</span>
+              {(() => {
+                const TomorrowIcon = weatherIcons[weather.tomorrow.kind] || Cloud
+                return <TomorrowIcon size={15} aria-hidden="true" />
+              })()}
+              <strong>{weather.tomorrow.min !== null ? `${weather.tomorrow.min}°/` : ''}{weather.tomorrow.max}°</strong>
+              {weather.tomorrow.rainProb !== null && (
+                <span className={weather.tomorrow.rainProb >= 40 ? styles.rainProbHigh : styles.rainProb}>
+                  {weather.tomorrow.rainProb}%
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </div>
   )

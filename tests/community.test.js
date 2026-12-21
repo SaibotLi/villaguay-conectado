@@ -14,8 +14,10 @@ test('expires lost/found posts after 14 days and adoption posts after 30 days', 
   assert.equal(formatCommunityAge(daysAgo(1), now), 'Ayer')
 })
 
-test('describes weather codes in plain Spanish', () => {
+test('describes weather codes in plain Spanish without leaking max temp key', () => {
   assert.equal(describeWeatherCode(0).label, 'Despejado')
   assert.equal(describeWeatherCode(63).label, 'Lluvia')
-  assert.equal(describeWeatherCode(95).label, 'Tormenta')
+  const storm = describeWeatherCode(95)
+  assert.equal(storm.label, 'Tormenta')
+  assert.equal('max' in storm, false)
 })

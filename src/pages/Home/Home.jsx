@@ -112,40 +112,40 @@ function Home() {
 
       {/* TIRA RÁPIDA — HOY EN VILLAGUAY */}
       <section className={styles.todayStrip} aria-label="Hoy en Villaguay">
-        <div className={styles.todayInfo}>
-          <span className={styles.todayEyebrow}>Hoy en Villaguay</span>
-          <strong className={styles.todayTitle}>{todayLabel}</strong>
-          <WeatherBadge />
-          <span className={styles.todayStatus}>
-            {loading
-              ? 'Actualizando agenda…'
-              : todayEventsCount > 0
-                ? `${todayEventsCount} ${todayEventsCount === 1 ? 'evento programado' : 'eventos programados'} para hoy`
-                : 'Comercios, agenda y noticias locales'}
-          </span>
+        <div className={styles.todayHeaderRow}>
+          <div className={styles.todayInfo}>
+            <span className={styles.todayEyebrow}>Hoy en Villaguay</span>
+            <strong className={styles.todayTitle}>{todayLabel}</strong>
+            {!loading && todayEventsCount > 0 && (
+              <span className={styles.todayStatus}>
+                {todayEventsCount} {todayEventsCount === 1 ? 'evento programado' : 'eventos programados'} para hoy
+              </span>
+            )}
+          </div>
+          <div className={styles.todayActions}>
+            <Link to="/abierto-ahora" className={`${styles.todayChip} ${styles.chipOpen}`}>
+              <Clock size={15} aria-hidden="true" />
+              <span>Abierto ahora</span>
+            </Link>
+            <Link to="/eventos" className={`${styles.todayChip} ${styles.chipAgenda}`}>
+              <CalendarDays size={15} aria-hidden="true" />
+              <span>Agenda</span>
+            </Link>
+            <Link to="/cine" className={`${styles.todayChip} ${styles.chipCine}`}>
+              <Clapperboard size={15} aria-hidden="true" />
+              <span>Cine</span>
+            </Link>
+            <Link to="/comunidad" className={`${styles.todayChip} ${styles.chipLost}`}>
+              <PawPrint size={15} aria-hidden="true" />
+              <span>Perdidos</span>
+            </Link>
+            <Link to="/noticias" className={`${styles.todayChip} ${styles.chipNews}`}>
+              <Newspaper size={15} aria-hidden="true" />
+              <span>Noticias</span>
+            </Link>
+          </div>
         </div>
-        <div className={styles.todayActions}>
-          <Link to="/abierto-ahora" className={styles.todayChip}>
-            <Clock size={15} aria-hidden="true" />
-            <span>Abierto ahora</span>
-          </Link>
-          <Link to="/eventos" className={styles.todayChip}>
-            <CalendarDays size={15} aria-hidden="true" />
-            <span>Agenda</span>
-          </Link>
-          <Link to="/cine" className={styles.todayChip}>
-            <Clapperboard size={15} aria-hidden="true" />
-            <span>Cine</span>
-          </Link>
-          <Link to="/comunidad" className={styles.todayChip}>
-            <PawPrint size={15} aria-hidden="true" />
-            <span>Perdidos</span>
-          </Link>
-          <Link to="/noticias" className={styles.todayChip}>
-            <Newspaper size={15} aria-hidden="true" />
-            <span>Noticias</span>
-          </Link>
-        </div>
+        <WeatherBadge />
       </section>
 
       <CityAlertsBanner />
