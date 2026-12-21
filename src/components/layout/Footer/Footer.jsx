@@ -8,6 +8,8 @@ const navigationItems = [
   { to: '/', label: 'Inicio' },
   { to: '/eventos', label: 'Eventos' },
   { to: '/servicios', label: 'Servicios' },
+  { to: '/alquileres', label: 'Alquileres' },
+  { to: '/cine', label: 'Cine' },
   { to: '/telefonos-utiles', label: 'Teléfonos útiles' },
   { to: '/sobre', label: 'Sobre nosotros' },
   { to: '/contacto', label: 'Contacto' },

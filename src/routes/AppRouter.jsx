@@ -23,6 +23,12 @@ const MyBusiness = lazy(() => import('../pages/MyBusiness/MyBusiness'))
 const Terms = lazy(() => import('../pages/Terms/Terms'))
 const AdminNews = lazy(() => import('../pages/News/AdminNews'))
 const AdminPromotions = lazy(() => import('../pages/News/AdminPromotions'))
+const Rentals = lazy(() => import('../pages/Rentals/Rentals'))
+const RentalDetail = lazy(() => import('../pages/Rentals/RentalDetail'))
+const AdminRentals = lazy(() => import('../pages/Rentals/AdminRentals'))
+const OpenNow = lazy(() => import('../pages/OpenNow/OpenNow'))
+const Cinema = lazy(() => import('../pages/Cinema/Cinema'))
+const AdminCinema = lazy(() => import('../pages/Cinema/AdminCinema'))
 
 function AppRouter() {
 	return (
@@ -33,8 +39,22 @@ function AppRouter() {
 					<Route path="eventos" element={<Events />} />
 					<Route path="eventos/:id" element={<EventDetail />} />
 				<Route path="servicios/:id?" element={<Suspense fallback={<p role="status">Cargando servicios…</p>}><Services /></Suspense>} />
+				<Route path="alquileres" element={<Suspense fallback={<p role="status">Cargando alquileres…</p>}><Rentals /></Suspense>} />
+				<Route path="alquileres/:id" element={<Suspense fallback={<p role="status">Cargando propiedad…</p>}><RentalDetail /></Suspense>} />
+				<Route path="abierto-ahora" element={<Suspense fallback={<p role="status">Cargando abiertos ahora…</p>}><OpenNow /></Suspense>} />
+				<Route path="cine" element={<Suspense fallback={<p role="status">Cargando cartelera…</p>}><Cinema /></Suspense>} />
+				<Route path="admin/cine" element={
+					<ProtectedRoute requiredRole="admin">
+						<Suspense fallback={<p role="status">Cargando panel de cine…</p>}><AdminCinema /></Suspense>
+					</ProtectedRoute>
+				} />
 				<Route path="telefonos-utiles" element={<UsefulContacts />} />
 					<Route path="noticias" element={<News />} />
+					<Route path="admin/alquileres" element={
+						<ProtectedRoute requiredRole="admin">
+							<Suspense fallback={<p role="status">Cargando panel de alquileres…</p>}><AdminRentals /></Suspense>
+						</ProtectedRoute>
+					} />
 					<Route path="admin/destacados" element={
 						<ProtectedRoute requiredRole="admin">
 							<Suspense fallback={<p role="status">Cargando destacados…</p>}><AdminPromotions /></Suspense>

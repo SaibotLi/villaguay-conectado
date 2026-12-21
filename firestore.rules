@@ -789,6 +789,37 @@ service cloud.firestore {
     }
 
     // Explicit Default Deny for all other collections and subcollections
+    match /rentals/{rentalId} {
+      allow read: if resource.data.status == 'available' || isAdmin();
+
+      allow create, update: if isAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 140
+        && request.resource.data.status in ['draft', 'available', 'rented']
+        && request.resource.data.propertyType in ['casa', 'departamento', 'monoambiente', 'local', 'terreno', 'cochera']
+        && request.resource.data.currency in ['ARS', 'USD']
+        && request.resource.data.price is int
+        && request.resource.data.price > 0
+        && request.resource.data.imageUrls is list
+        && request.resource.data.imageUrls.size() <= 3;
+
+      allow delete: if isAdmin();
+    }
+
+    match /cinema_movies/{movieId} {
+      allow read: if resource.data.status in ['showing', 'upcoming'] || isAdmin();
+
+      allow create, update: if isAdmin()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 140
+        && request.resource.data.status in ['showing', 'upcoming', 'archived']
+        && request.resource.data.isTwoForOne is bool;
+
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -3,6 +3,7 @@ import News from '../News/News'
 import {
   Building2,
   CalendarDays,
+  Clapperboard,
   Clock,
   ExternalLink,
   HeartPulse,
@@ -121,13 +122,17 @@ function Home() {
           </span>
         </div>
         <div className={styles.todayActions}>
-          <Link to="/servicios?abierto=1" className={styles.todayChip}>
+          <Link to="/abierto-ahora" className={styles.todayChip}>
             <Clock size={15} aria-hidden="true" />
             <span>Abierto ahora</span>
           </Link>
           <Link to="/eventos" className={styles.todayChip}>
             <CalendarDays size={15} aria-hidden="true" />
             <span>Agenda</span>
+          </Link>
+          <Link to="/cine" className={styles.todayChip}>
+            <Clapperboard size={15} aria-hidden="true" />
+            <span>Cine</span>
           </Link>
           <Link to="/noticias" className={styles.todayChip}>
             <Newspaper size={15} aria-hidden="true" />
