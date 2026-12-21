@@ -40,12 +40,18 @@ function NewsCard({ item, compact, lead = false }) {
   const formattedDate = formatSourceDate(item.sourceDate)
   const cardClasses = [
     styles.card,
+    styles.cardLink,
     lead ? styles.lead : '',
     !compact && !showPhoto ? styles.cardTextOnly : '',
   ].filter(Boolean).join(' ')
 
   return (
-    <article className={cardClasses}>
+    <a
+      className={cardClasses}
+      href={item.sourceUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {showPhoto && (
         <div className={lead ? `${styles.mediaFrame} ${styles.leadMedia}` : styles.mediaFrame}>
           <img
@@ -68,7 +74,7 @@ function NewsCard({ item, compact, lead = false }) {
             {item.category && <span className={styles.category}>{item.category}</span>}
           </div>
         )}
-        <Heading>{item.title}</Heading>
+        <Heading className={styles.cardTitleText}>{item.title}</Heading>
         <p className={styles.sourceRow}>
           <span className={styles.sourceName}>{item.source}</span>
           {formattedDate && (
@@ -79,11 +85,11 @@ function NewsCard({ item, compact, lead = false }) {
           )}
         </p>
         {!compact && item.summary && <p className={lead ? styles.leadSummary : styles.cardSummary}>{item.summary}</p>}
-        <a className={styles.source} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">
+        <span className={styles.source}>
           Leer en {item.source} <ExternalLink size={14} aria-hidden="true" />
-        </a>
+        </span>
       </div>
-    </article>
+    </a>
   )
 }
 

@@ -672,7 +672,9 @@ service cloud.firestore {
             || data.imageUrl.matches('https://blogger[.]googleusercontent[.]com/[^ ]+')))
         || (data.source == 'AP Noticias'
           && data.sourceUrl.matches('https://www[.]apnoticias[.]com[.]ar/secciones/ampliada[.]php[?][^ ]+')
-          && !('imageUrl' in data) && data.status == 'draft');
+          && (!('imageUrl' in data)
+            || data.imageUrl.matches('https://www[.]apnoticias[.]com[.]ar/imagenes/noticias/[^ ]+'))
+          && data.status == 'draft');
     }
 
     function newsImporterConfig() {

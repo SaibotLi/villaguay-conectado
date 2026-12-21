@@ -9,10 +9,10 @@ const normalize = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLower
 function decode(raw) {
   const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' }
   return raw.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (match, code) => {
-      if (code[0] !== '#') return Object.hasOwn(entities, code) ? entities[code] : match
-      const point = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
-      return point <= 0x10ffff ? String.fromCodePoint(point) : match
-    })
+    if (code[0] !== '#') return Object.hasOwn(entities, code) ? entities[code] : match
+    const point = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
+    return point <= 0x10ffff ? String.fromCodePoint(point) : match
+  })
 }
 
 function value(xml, name) {
@@ -21,16 +21,63 @@ function value(xml, name) {
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+function rawField(xml, name) {
+  const raw = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i'))?.[1] || ''
+  return decode(raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))
+}
+
+function isPermittedImageUrl(rawUrl, source) {
+  try {
+    const url = new URL(decode(rawUrl), source.origin)
+    if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 1600) return null
+    const permittedOrigin = url.origin === source.origin
+      || (source.id === 'diario-villaguay' && url.origin === 'https://blogger.googleusercontent.com')
+    if (!permittedOrigin) return null
+    // Upgrade tiny Blogger s72 thumbnails to sharp w800 images
+    if (url.origin === 'https://blogger.googleusercontent.com') {
+      url.pathname = url.pathname.replace(/\/s72(?:-[^/]+)?\//, '/w800/')
+    }
+    return url.href
+  } catch {
+    return null
+  }
+}
+
+function pickBestSrcsetUrl(srcset, source) {
+  const candidates = []
+  for (const part of String(srcset || '').split(',')) {
+    const match = part.trim().match(/^(\S+)\s+(\d+)w$/i)
+    if (!match) continue
+    const width = Number(match[2])
+    const href = isPermittedImageUrl(match[1], source)
+    if (href && Number.isFinite(width)) candidates.push({ href, width })
+  }
+  if (!candidates.length) return null
+  const preferred = candidates.filter((entry) => entry.width >= 480 && entry.width <= 1200)
+  if (preferred.length) {
+    preferred.sort((a, b) => a.width - b.width)
+    return preferred[0].href
+  }
+  candidates.sort((a, b) => b.width - a.width)
+  return candidates[0].href
+}
+
 function feedImage(item, source) {
   for (const [tag] of item.matchAll(/<(?:media:thumbnail|media:content|enclosure)\b[^>]*>/gi)) {
     if (!/^<media:thumbnail\b/i.test(tag) && !/\b(?:type=["']image\/|medium=["']image["'])/i.test(tag)) continue
     const raw = tag.match(/\burl\s*=\s*(?:"([^"]+)"|'([^']+)')/i)
-    try {
-      const url = new URL(decode(raw?.[1] || raw?.[2] || ''))
-      const permittedOrigin = url.origin === source.origin
-        || (source.id === 'diario-villaguay' && url.origin === 'https://blogger.googleusercontent.com')
-      if (permittedOrigin && !url.username && !url.password && url.href.length <= 1600) return url.href
-    } catch { continue }
+    const validated = isPermittedImageUrl(raw?.[1] || raw?.[2] || '', source)
+    if (validated) return validated
+  }
+  // Fallback: WordPress feeds like Infor Villaguay embed <img> inside content:encoded / description
+  const htmlBody = `${rawField(item, 'content:encoded')} ${rawField(item, 'description')}`
+  for (const [imgTag] of htmlBody.matchAll(/<img\b[^>]*>/gi)) {
+    const srcsetMatch = imgTag.match(/\bsrcset\s*=\s*(?:"([^"]+)"|'([^']+)')/i)
+    const fromSrcset = srcsetMatch ? pickBestSrcsetUrl(srcsetMatch[1] || srcsetMatch[2], source) : null
+    if (fromSrcset) return fromSrcset
+    const srcMatch = imgTag.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i)
+    const fromSrc = srcMatch ? isPermittedImageUrl(srcMatch[1] || srcMatch[2], source) : null
+    if (fromSrc) return fromSrc
   }
   return undefined
 }
@@ -75,11 +122,30 @@ export function parseNewsFeed(xml, source = newsSources[0]) {
   })
 }
 
-
 export function parseApNews(html, source) {
   const pattern = /<a\b[^>]*\bhref\s*=\s*["']([^"']*\/?ampliada\.php\?[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
   const links = [...html.matchAll(pattern)]
   if (!links.length) throw new Error('AP Noticias no devolvió enlaces a notas reconocibles.')
+
+  // AP Noticias wraps article thumbnails in a separate <a> with the same ampliada.php id
+  const imageById = new Map()
+  for (const [, href, inner] of links) {
+    if (!/<img\b/i.test(inner)) continue
+    let article
+    try { article = new URL(decode(href).replace(/^ampliada\.php/, '/secciones/ampliada.php'), source.origin) } catch { continue }
+    if (article.origin !== source.origin || article.pathname !== '/secciones/ampliada.php') continue
+    const id = article.searchParams.get('id')
+    if (!/^\d+$/.test(id || '') || imageById.has(id)) continue
+    const imgMatch = inner.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i)
+    const rawSrc = imgMatch?.[1] || imgMatch?.[2] || ''
+    if (!rawSrc || /publis\//i.test(rawSrc)) continue
+    const normalizedSrc = rawSrc.startsWith('/') ? rawSrc : `/${rawSrc}`
+    const validated = isPermittedImageUrl(normalizedSrc, source)
+    if (validated && validated.startsWith(`${source.origin}/imagenes/noticias/`)) {
+      imageById.set(id, validated)
+    }
+  }
+
   const articles = []
   const seen = new Set()
   for (const [index, link] of links.entries()) {
@@ -102,10 +168,12 @@ export function parseApNews(html, source) {
     article.hash = ''
     article.searchParams.sort()
     seen.add(id)
+    const imageUrl = imageById.get(id)
     articles.push({
       title, sourceUrl: article.href, canonicalUrl: source.origin + '/secciones/ampliada.php?id=' + id,
       sourceDate, category: 'Comunidad', status: 'draft',
       summary: 'Consultá la publicación original para conocer los detalles.',
+      ...(imageUrl && { imageUrl }),
       reason: 'Nota de portada HTML pendiente de revisión.',
     })
     if (articles.length === 20) break
