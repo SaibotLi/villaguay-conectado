@@ -13,6 +13,11 @@ export async function lastNewsImport() {
   }))
 }
 
+export async function listNewsImports() {
+  const snapshot = await getDocs(collection(db, 'news_imports'))
+  return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }))
+}
+
 export async function listNews({ admin = false, size = 30 } = {}) {
   const constraints = admin ? [] : [where('status', '==', 'published'), limit(size)]
   const snapshot = await getDocs(query(news, ...constraints, orderBy('sourceDate', 'desc')))

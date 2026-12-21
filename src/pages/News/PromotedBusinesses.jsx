@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight, Megaphone } from 'lucide-react'
 import { usePublicServices } from '../../hooks/usePublicServices'
 import { listPromotions, trackPromotionAction } from '../../services/promotionService'
 import styles from './News.module.css'
@@ -21,12 +22,23 @@ function SponsoredCard({ item, business }) {
   }, [item.id])
 
   return (
-    <article ref={card} className={`${styles.card} ${styles.sponsored}`}>
-      <span className={styles.category}>Patrocinado</span>
+    <article ref={card} className={`${styles.card} ${styles.sponsored}`} aria-label={`Espacio patrocinado: ${business.name}`}>
+      <div className={styles.sponsorHeader}>
+        <span className={styles.sponsorBadge}>
+          <Megaphone size={13} aria-hidden="true" />
+          Patrocinado
+        </span>
+        <span className={styles.sponsorNote}>Comercio local</span>
+      </div>
       <h3>{business.name}</h3>
       {business.address && <p className={styles.meta}>{business.address}</p>}
-      <Link className={styles.source} to={`/servicios/${encodeURIComponent(business.id)}`} onClick={() => void trackPromotionAction(item.id, 'click')}>
+      <Link
+        className={styles.sponsorLink}
+        to={`/servicios/${encodeURIComponent(business.id)}`}
+        onClick={() => void trackPromotionAction(item.id, 'click')}
+      >
         Ver ficha
+        <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </article>
   )
@@ -61,8 +73,8 @@ export default function PromotedBusinesses({ placement, category = '', services 
   if (!selected.length) return null
 
   return (
-    <section className={styles.promotions} aria-label="Comercios patrocinados">
-      {placement === 'services' && <h2>Destacados</h2>}
+    <section className={styles.promotions} aria-label="Espacio patrocinado">
+      {placement === 'services' && <h2 className={styles.promotionsHeading}>Destacados</h2>}
       <div className={styles.list}>
         {selected.map((item) => <SponsoredCard key={item.id} item={item} business={entries.get(item.businessId)} />)}
       </div>
