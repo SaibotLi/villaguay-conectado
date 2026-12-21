@@ -77,6 +77,17 @@ Consolidar la base de Eventos antes de incorporar Servicios. La revisión encont
 
 Redactar términos propios con estos temas: rol del directorio y de los organizadores, autorización sobre datos e imágenes, exactitud y correcciones, moderación y retiro, promociones identificadas y sus condiciones, responsable de datos y canal para ejercer derechos. Para empleo, las primeras ofertas pueden derivar al canal del empleador. Los CV requieren un flujo privado con finalidad, destinatarios, consentimiento y eliminación. Un tablón público de PDF expondría datos de contacto personales y dificultaría su retiro efectivo.
 
+## Noticias con varias fuentes e imágenes
+
+| Orden | Trabajo | Criterio de salida |
+| --- | --- | --- |
+| 1. Cerrar el piloto de Infor Villaguay | Verificar el despliegue con las variables de producción, ejecutar la simulación y confirmar una importación real con la cuenta técnica limitada. | El panel muestra la ejecución y sus resultados. Las notas sensibles siguen en revisión. |
+| 2. Sumar una segunda fuente local | Evaluar AP Noticias y el canal oficial de la Municipalidad de Villaguay. Preferir RSS o API publicada por la fuente. Si no hay un canal estable, probar primero con carga manual de enlaces. | Cada nota muestra medio, fecha y enlace original. Un fallo de una fuente no detiene a las demás y las coberturas repetidas del mismo hecho pasan a revisión. |
+| 3. Ampliar cobertura regional con criterio local | Evaluar El Diario de Entre Ríos y Uno Entre Ríos después del piloto. Priorizar asuntos de Villaguay y reservar la cobertura provincial para temas con impacto local. | Villaguay sigue siendo el foco de la portada. El panel permite habilitar, pausar y revisar los resultados por fuente. |
+| 4. Miniaturas livianas | Conservar créditos y usar imágenes propias o que la fuente habilite. Cargar miniaturas adaptadas al tamaño de tarjeta, diferir las que quedan fuera de pantalla y ocultar las rotas. Medir peso y fallos primero. Si el piloto lo justifica, servir variantes WebP o AVIF y evaluar reutilizar la infraestructura de Cloudflare para imágenes autorizadas. | La página sigue legible sin fotos y el peso de las miniaturas se mantiene bajo control en móvil. |
+
+Como referencia visual, MiVillaguay muestra buscador, fuente, fecha y fotos de varios medios. Su listado también incluye cobertura provincial, nacional e internacional. Para VillaguayConectado, sumar fuentes debe aumentar la cobertura local y mantener visible la procedencia de cada nota.
+
 ## Fuentes consultadas
 
 - [Directorio de Mi Villaguay](https://mivillaguay.com/Servicios) · [Agenda](https://mivillaguay.com/Eventos) · [Mapa](https://mivillaguay.com/Mapa) · [Ofertas](https://mivillaguay.com/Ofertas) · [Clasificados](https://mivillaguay.com/Clasificados)
@@ -85,7 +96,6 @@ Redactar términos propios con estos temas: rol del directorio y de los organiza
 - [Municipalidad de Villaguay](https://www.villaguay.gob.ar/contacto/) · [Farmacias de Turno Villaguay](https://farmaciasdeturnovillaguay.com/)
 - [Facturación de Firestore](https://firebase.google.com/docs/firestore/pricing?hl=es) · [Políticas de terceros de Perfil de Negocio de Google](https://support.google.com/business/answer/7353941) · [AAIP y derechos sobre datos personales](https://www.argentina.gob.ar/aaip/datospersonales/derechos)
 
-
 ## Noticias con varias fuentes
 
 - Primera tanda: Infor Villaguay y Diario Villaguay por RSS, y AP Noticias desde su portada pública. Los RSS publican solo con señales locales claras y sin términos sensibles. AP Noticias entra a revisión porque se lee el listado HTML.
@@ -93,3 +103,32 @@ Redactar términos propios con estos temas: rol del directorio y de los organiza
 - Publicar las reglas de Firestore, comprobar la simulación en Vercel y habilitar `allowWrites` en `news_import_config/infor-villaguay` para activar los tres medios con la identidad técnica existente.
 - Imágenes: conservar las fotos opcionales provistas por RSS y permitidas por su origen, sin copiar archivos al almacenamiento. Evaluar Cloudflare para miniaturas autorizadas si las mediciones de rendimiento o disponibilidad lo justifican.
 - Siguiente mejora: evaluar El Pueblo y Noticias y Hechos por frescura y estabilidad, y agrupar coberturas del mismo hecho entre medios.
+
+## Próximas etapas después de Noticias multifuente
+
+1. **Operación editorial de Noticias.** Verificar la simulación autenticada y el primer cron, incorporar alertas por fuente y agrupar coberturas del mismo hecho. Medir el peso y los fallos de fotos antes de probar miniaturas autorizadas en Cloudflare.
+2. **Directorio verificado.** Priorizar negocios céntricos, confirmar ubicación, horarios y datos de contacto, y resolver reclamos desde el panel. Primera meta: 20 fichas con datos completos y un reclamo aprobado de punta a punta.
+3. **Lanzamiento local y agenda.** Sostener al menos tres eventos reales por semana, probar los QR en comercios conocidos y medir visitas y vuelta a la app durante el primer mes. Meta inicial: 100 usuarios.
+4. **Patrocinio piloto.** Ofrecer cupos identificados con vigencia definida a dos o tres comercios y entregar un reporte de clics a cada uno al final del período.
+5. **Alquileres con inmobiliarias.** Probar con una o dos inmobiliarias. Cada aviso debe tener datos básicos, contacto, fecha de actualización y una forma de retirarlo cuando deje de estar disponible. Usar el piloto para decidir si vale la pena abrir un módulo permanente.
+
+## Backlog de funciones de alto impacto local (diciembre 2026)
+
+Evaluación y orden sugerido después de estabilizar Noticias, Mapa interactivo y el piloto de Alquileres. Se priorizan funciones de uso recurrente, bajo mantenimiento y alto potencial de boca a boca en Villaguay.
+
+### Orden sugerido de implementación
+
+| Prioridad | Función | Por qué va en este orden | Alcance MVP |
+| --- | --- | --- | --- |
+| 1 | **Modo «Abierto AHORA»** | Reutiliza los horarios que ya estamos cargando y ataca una necesidad real de noche, domingos y feriados. | Pantalla o acceso rápido desde Inicio/Servicios con farmacia de turno, kioscos 24 hs (ej. Baima y verificar el de media cuadra del skate park), comida/delivery abiertos, estaciones de servicio y remises. |
+| 2 | **Cartelera del Cine** | Muy fácil de mantener si se actualiza 1 vez por semana, gran atractivo para todo público y se consulta seguido. | Películas en cartelera, horarios de funciones, próximos estrenos y etiqueta destacada para noches **2x1** o promociones. |
+| 3 | **Tira de Clima y avisos de la ciudad** | Alta utilidad diaria (especialmente para público adulto) y muy liviana en UI. | Barra compacta en Inicio con temperatura/estado actual de Villaguay (API pública de clima) + espacio opcional para avisos breves del admin (cortes de luz/agua, calles cortadas, suspensiones por lluvia). |
+| 4 | **Mascotas: Perdidos, encontrados y adopción** | Alto impacto emocional y boca a boca real; diferencia la app de los feeds desordenados de redes. | Publicaciones con foto, tipo (*Perdido / Encontrado / En adopción*), zona, fecha y botón de WhatsApp. Vencimiento automático a los 14 días (o botón *«Resuelto»*). Objetos perdidos queda como secundario porque suele canalizarse por Infor/comisaría. |
+| 5 | **Generador de Historia para Instagram** | Excelente palanca de difusión semanal sin pagar publicidad, cuando ya haya ritmo constante de eventos. | Botón en `/admin` que genera una imagen vertical lista para Historias/WhatsApp con los eventos del finde + farmacia de turno + QR/enlace a la app. |
+
+### Ideas descartadas o en pausa
+
+- **Beneficios / descuentos «Mostrando VillaguayConectado»:** en pausa hasta que la app tenga tracción real; hoy exige capacitar dueños/personal sin retorno claro para el comercio.
+- **Ofertas semanales de supermercados:** en pausa por la fricción de carga para los comerciantes.
+- **Horarios de Terminal y pasajes:** descartada por ahora porque la mayoría resuelve directo en apps como Flecha Bus o Central de Pasajes.
+- **Chatbot con IA:** no necesario en esta etapa; el buscador, mapa, filtros y botones directos son más rápidos, gratuitos y no corren riesgo de inventar horarios o teléfonos.
