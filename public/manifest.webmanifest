@@ -1,7 +1,7 @@
 {
   "name": "VillaguayConectado",
   "short_name": "VillaguayConectado",
-  "description": "Plataforma comunitaria para descubrir y publicar eventos en Villaguay, Entre Ríos.",
+  "description": "Eventos, comercios con mapa, abierto ahora, noticias, cine, alquileres, mascotas perdidas y teléfonos útiles en Villaguay, Entre Ríos.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

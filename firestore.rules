@@ -844,6 +844,10 @@ service cloud.firestore {
         && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 120
         && request.resource.data.category in ['mascota-perdida', 'mascota-encontrada', 'adopcion', 'objeto']
+        && (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 800))
+        && (!('zone' in request.resource.data) || (request.resource.data.zone is string && request.resource.data.zone.size() <= 80))
+        && (!('contactName' in request.resource.data) || (request.resource.data.contactName is string && request.resource.data.contactName.size() <= 80))
+        && (!('imageUrl' in request.resource.data) || (request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 1600))
         && request.resource.data.contactPhone is string
         && request.resource.data.contactPhone.size() >= 1
         && request.resource.data.contactPhone.size() <= 60
