@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -20,7 +20,6 @@ import {
   Star,
   UtensilsCrossed,
 } from 'lucide-react'
-import ServicesMap from '../../components/services/ServicesMap'
 import Alert from '../../components/ui/Alert/Alert'
 import Button from '../../components/ui/Button/Button'
 import EmptyState from '../../components/ui/EmptyState/EmptyState'
@@ -45,6 +44,8 @@ import {
   formatInstagramLabel,
 } from '../../utils/serviceDirectory'
 import styles from './Services.module.css'
+
+const ServicesMap = lazy(() => import('../../components/services/ServicesMap'))
 
 const PAGE_SIZE = 24
 const FOOD_CATEGORY = 'Gastronomía'
@@ -661,11 +662,13 @@ function Services() {
       )}
 
       {viewMode === 'map' ? (
-        <ServicesMap
-          services={results}
-          searchParams={params.toString()}
-          onShowList={() => updateFilters({ vista: '' })}
-        />
+        <Suspense fallback={<p role="status">Cargando mapa…</p>}>
+          <ServicesMap
+            services={results}
+            searchParams={params.toString()}
+            onShowList={() => updateFilters({ vista: '' })}
+          />
+        </Suspense>
       ) : (
         <>
           <p className={styles.note} role="status">

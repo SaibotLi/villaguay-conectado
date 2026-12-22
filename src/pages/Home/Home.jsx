@@ -8,6 +8,7 @@ import {
   Clock,
   ExternalLink,
   HeartPulse,
+  MapPin,
   Newspaper,
   PawPrint,
   Phone,
@@ -21,7 +22,7 @@ import { addDays, expandEvents } from '../../utils/recurrence'
 import EventCard from '../../components/event/EventCard'
 import Button from '../../components/ui/Button/Button'
 import PwaInstallCta from '../../components/ui/PwaInstallCta/PwaInstallCta'
-import heroImg from '../../assets/images/hero.jpg'
+import heroImg from '../../assets/images/hero.webp'
 import descubriImg from '../../assets/images/descubri.jpg'
 import participaImg from '../../assets/images/participa.jpg'
 import proponeImg from '../../assets/images/propone.jpg'
@@ -46,6 +47,8 @@ function Home() {
       <section className={styles.hero} aria-label="Introducción a VillaguayConectado">
         <img
           src={heroImg}
+          width="1024"
+          height="571"
           alt="Vecinos y familias compartiendo actividades en la plaza principal de Villaguay"
           className={styles.heroBgImage}
           fetchPriority="high"
@@ -130,6 +133,10 @@ function Home() {
             <Link to="/eventos" className={`${styles.todayChip} ${styles.chipAgenda}`}>
               <CalendarDays size={15} aria-hidden="true" />
               <span>Agenda</span>
+            </Link>
+            <Link to="/servicios?vista=mapa" className={styles.todayChip}>
+              <MapPin size={15} aria-hidden="true" />
+              <span>Mapa</span>
             </Link>
             <Link to="/cine" className={`${styles.todayChip} ${styles.chipCine}`}>
               <Clapperboard size={15} aria-hidden="true" />

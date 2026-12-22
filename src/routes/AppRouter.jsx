@@ -2,21 +2,21 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import MainLayout from '../layouts/MainLayout'
 import Home from '../pages/Home/Home'
-import Events from '../pages/Events/Events'
-import EventDetail from '../pages/EventDetail/EventDetail'
-import CreateEvent from '../pages/CreateEvent/CreateEvent'
-import EditEvent from '../pages/EditEvent/EditEvent'
-import Login from '../pages/Login/Login'
-import Register from '../pages/Register/Register'
-import About from '../pages/About/About'
-import Contact from '../pages/Contact/Contact'
-import Admin from '../pages/Admin/Admin'
-import MyInterests from '../pages/MyInterests/MyInterests'
-import NotFound from '../pages/NotFound/NotFound'
 import ProtectedRoute from '../components/ProtectedRoute/ProtectedRoute'
-import UsefulContacts from '../pages/Services/UsefulContacts'
 import News from '../pages/News/News'
 
+const Events = lazy(() => import('../pages/Events/Events'))
+const EventDetail = lazy(() => import('../pages/EventDetail/EventDetail'))
+const CreateEvent = lazy(() => import('../pages/CreateEvent/CreateEvent'))
+const EditEvent = lazy(() => import('../pages/EditEvent/EditEvent'))
+const Login = lazy(() => import('../pages/Login/Login'))
+const Register = lazy(() => import('../pages/Register/Register'))
+const About = lazy(() => import('../pages/About/About'))
+const Contact = lazy(() => import('../pages/Contact/Contact'))
+const Admin = lazy(() => import('../pages/Admin/Admin'))
+const MyInterests = lazy(() => import('../pages/MyInterests/MyInterests'))
+const NotFound = lazy(() => import('../pages/NotFound/NotFound'))
+const UsefulContacts = lazy(() => import('../pages/Services/UsefulContacts'))
 const Services = lazy(() => import('../pages/Services/Services'))
 const AdminServices = lazy(() => import('../pages/AdminServices/AdminServices'))
 const MyBusiness = lazy(() => import('../pages/MyBusiness/MyBusiness'))
@@ -40,8 +40,8 @@ function AppRouter() {
 			<Routes>
 				<Route path="/" element={<MainLayout />}>
 					<Route index element={<Home />} />
-					<Route path="eventos" element={<Events />} />
-					<Route path="eventos/:id" element={<EventDetail />} />
+					<Route path="eventos" element={<Suspense fallback={<p role="status">Cargando eventos…</p>}><Events /></Suspense>} />
+					<Route path="eventos/:id" element={<Suspense fallback={<p role="status">Cargando detalle del evento…</p>}><EventDetail /></Suspense>} />
 				<Route path="servicios/:id?" element={<Suspense fallback={<p role="status">Cargando servicios…</p>}><Services /></Suspense>} />
 				<Route path="alquileres" element={<Suspense fallback={<p role="status">Cargando alquileres…</p>}><Rentals /></Suspense>} />
 				<Route path="alquileres/:id" element={<Suspense fallback={<p role="status">Cargando propiedad…</p>}><RentalDetail /></Suspense>} />
@@ -68,7 +68,7 @@ function AppRouter() {
 						<Suspense fallback={<p role="status">Cargando generador…</p>}><StoryGenerator /></Suspense>
 					</ProtectedRoute>
 				} />
-				<Route path="telefonos-utiles" element={<UsefulContacts />} />
+				<Route path="telefonos-utiles" element={<Suspense fallback={<p role="status">Cargando teléfonos útiles…</p>}><UsefulContacts /></Suspense>} />
 					<Route path="noticias" element={<News />} />
 					<Route path="admin/alquileres" element={
 						<ProtectedRoute requiredRole="admin">
@@ -85,11 +85,11 @@ function AppRouter() {
 							<Suspense fallback={<p role="status">Cargando panel de noticias…</p>}><AdminNews /></Suspense>
 						</ProtectedRoute>
 					} />
-					<Route path="proponer-evento" element={<CreateEvent />} />
-					<Route path="login" element={<Login />} />
-					<Route path="register" element={<Register />} />
-					<Route path="sobre" element={<About />} />
-					<Route path="contacto" element={<Contact />} />
+					<Route path="proponer-evento" element={<Suspense fallback={<p role="status">Cargando formulario de evento…</p>}><CreateEvent /></Suspense>} />
+					<Route path="login" element={<Suspense fallback={<p role="status">Cargando inicio de sesión…</p>}><Login /></Suspense>} />
+					<Route path="register" element={<Suspense fallback={<p role="status">Cargando registro…</p>}><Register /></Suspense>} />
+					<Route path="sobre" element={<Suspense fallback={<p role="status">Cargando información del sitio…</p>}><About /></Suspense>} />
+					<Route path="contacto" element={<Suspense fallback={<p role="status">Cargando contacto…</p>}><Contact /></Suspense>} />
 					<Route
 						path="terminos"
 						element={(
@@ -102,7 +102,7 @@ function AppRouter() {
 						path="mis-intereses"
 						element={(
 							<ProtectedRoute>
-								<MyInterests />
+								<Suspense fallback={<p role="status">Cargando intereses…</p>}><MyInterests /></Suspense>
 							</ProtectedRoute>
 						)}
 					/>
@@ -120,7 +120,7 @@ function AppRouter() {
 						path="admin"
 						element={(
 							<ProtectedRoute requiredRole="admin">
-								<Admin />
+								<Suspense fallback={<p role="status">Cargando panel de eventos…</p>}><Admin /></Suspense>
 							</ProtectedRoute>
 						)}
 					/>
@@ -138,11 +138,11 @@ function AppRouter() {
 						path="admin/eventos/:id/editar"
 						element={(
 							<ProtectedRoute requiredRole="admin">
-								<EditEvent />
+								<Suspense fallback={<p role="status">Cargando edición del evento…</p>}><EditEvent /></Suspense>
 							</ProtectedRoute>
 						)}
 					/>
-					<Route path="*" element={<NotFound />} />
+					<Route path="*" element={<Suspense fallback={<p role="status">Cargando página…</p>}><NotFound /></Suspense>} />
 				</Route>
 			</Routes>
 		</BrowserRouter>

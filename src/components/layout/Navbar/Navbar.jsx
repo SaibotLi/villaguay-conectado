@@ -4,7 +4,7 @@ import { Smartphone } from 'lucide-react'
 import useAuth from '../../../hooks/useAuth'
 import usePwa from '../../../hooks/usePwa'
 import containerStyles from '../../../styles/container.module.css'
-import isotype from '../../../assets/branding/isotype.png'
+import isotype from '../../../assets/branding/isotype-small.webp'
 import Button from '../../ui/Button/Button'
 import styles from './Navbar.module.css'
 

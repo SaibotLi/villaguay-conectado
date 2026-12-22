@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import useAuth from '../../../hooks/useAuth'
 import containerStyles from '../../../styles/container.module.css'
-import isotype from '../../../assets/branding/isotype.png'
+import isotype from '../../../assets/branding/isotype-small.webp'
 import styles from './Footer.module.css'
 
 const navigationItems = [

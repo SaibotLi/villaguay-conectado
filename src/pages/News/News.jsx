@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink, RefreshCw } from 'lucide-react'
 import Alert from '../../components/ui/Alert/Alert'
 import Button from '../../components/ui/Button/Button'
 import EmptyState from '../../components/ui/EmptyState/EmptyState'
-import cityCover from '../../assets/images/hero.jpg'
+import cityCover from '../../assets/images/hero.webp'
 import { listNews } from '../../services/newsService'
-import { NewsSponsor } from './PromotedBusinesses'
 import starterNews from './starterNews'
 import styles from './News.module.css'
+
+const NewsSponsor = lazy(() => import('./PromotedBusinesses').then(({ NewsSponsor }) => ({ default: NewsSponsor })))
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', dateStyle: 'medium' })
 const localDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' })
@@ -263,7 +264,7 @@ export default function News({ compact = false }) {
             {(displayedItems.length > 1 || !failed) && (
               <div className={styles.editorialSide}>
                 {displayedItems[1] && <NewsCard item={displayedItems[1]} />}
-                {!failed && <NewsSponsor />}
+                {!failed && <Suspense fallback={null}><NewsSponsor /></Suspense>}
               </div>
             )}
           </div>
